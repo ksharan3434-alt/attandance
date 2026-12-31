@@ -32,11 +32,6 @@
 .ph-brand-name{font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:18px;letter-spacing:-.02em;}
 .ph-brand-sub{font-size:11px;color:#94A3B8;text-transform:uppercase;letter-spacing:.12em;font-weight:600;}
 .ph-mid{position:relative;max-width:480px;margin:48px 0;}
-.ph-eyebrow{
-  display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:99px;
-  background:rgba(99,102,241,.18);border:1px solid rgba(129,140,248,.3);
-  color:#C7D2FE;font-size:11.5px;font-weight:600;margin-bottom:20px;
-}
 .ph-mid h1{font-size:40px;line-height:1.12;font-weight:800;color:#FFFFFF;letter-spacing:-.03em;margin-bottom:16px;}
 .ph-mid p{font-size:15px;color:#CBD5E1;line-height:1.6;margin:0;}
 .ph-stats{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:14px;max-width:480px;}
@@ -92,7 +87,7 @@
 
 .portal-foot{
   margin-top:26px;display:flex;align-items:center;justify-content:space-between;
-  font-size:12px;color:var(--muted);
+  font-size:12px;color:var(--muted);gap:10px;flex-wrap:wrap;
 }
 
 @media (max-width:960px){
@@ -111,7 +106,6 @@
 <div id="toastWrap" class="toast-wrap"></div>
 
 <div class="portal-page">
-  <!-- Left Enterprise Brand Showcase -->
   <aside class="portal-hero">
     <div class="ph-top">
       <img class="brand-logo sw-logo" src="logo.png" alt="Science World">
@@ -123,25 +117,20 @@
     </div>
 
     <div class="ph-mid">
-      <div class="ph-eyebrow">
-        <span class="dot pulse" style="color:#34D399;"></span>
-        Geofenced Attendance System
-      </div>
       <h1>Precision attendance built for modern institutes.</h1>
       <p>Instant GPS verification, real-time analytics, spreadsheet matrix reporting, and direct student support — engineered for zero latency on desktop and mobile.</p>
     </div>
 
     <div class="ph-stats">
       <div class="ph-stat"><div class="v">GPS Verified</div><div class="l">Radius &amp; accuracy lock</div></div>
-      <div class="ph-stat"><div class="v">Batch Sync</div><div class="l">Atomic cloud writes</div></div>
+      <div class="ph-stat"><div class="v">Auto Absent</div><div class="l">After check-in window</div></div>
       <div class="ph-stat"><div class="v">PDF Sheets</div><div class="l">Instant monthly reports</div></div>
     </div>
   </aside>
 
-  <!-- Right Auth Surface (ONLY 2 OPTIONS: Student Login & Admin Login) -->
   <main class="portal-right">
     <div class="pr-top">
-      <span id="portalClock" class="mono" style="font-size:12px;color:var(--muted);">—</span>
+      <span id="portalClock" class="mono" style="font-size:12px;color:var(--muted);"></span>
       <button class="btn xs secondary" id="btnTheme" type="button">
         <span data-theme-icon data-size="14"></span>
         <span data-theme-label>Dark Mode</span>
@@ -175,9 +164,10 @@
         </button>
 
         <div class="portal-foot">
-          <span id="connPill" class="pill"><span class="dot"></span>Connecting</span>
+          <span id="connPill" class="pill"><span class="dot pulse"></span>Connecting</span>
           <span>Encrypted Cloud Sync</span>
         </div>
+        <div id="diagMsg" class="err-txt" style="margin-top:10px;"></div>
       </div>
 
       <!-- STEP 2: STUDENT LOGIN -->
@@ -219,7 +209,7 @@
         </div>
       </div>
 
-      <!-- STEP 4: FIRST-TIME ADMIN SETUP (only shown if DB config missing) -->
+      <!-- STEP 4: FIRST-TIME ADMIN SETUP -->
       <div class="step" id="step-setup">
         <button class="btn ghost sm" id="backFromSetup" type="button" style="margin-bottom:14px;padding-left:0;">
           <span data-icon="arrowLeft" data-size="15"></span>Back
@@ -243,47 +233,134 @@
 </div>
 
 <script src="core.js"></script>
+<!-- CLASSIC SCRIPT: Always runs INSTANTLY even if Firebase CDN is slow/offline -->
+<script>
+(function(){
+  const $ = s => document.querySelector(s);
+  const SW = window.SW;
+
+  /* Inline fallback icons if core.js wasn't loaded */
+  const FALLBACK_ICONS = {
+    graduation:'<path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/>',
+    shield:'<path d="M12 2l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V5l7-3z"/><path d="M9 12l2 2 4-4"/>',
+    arrowRight:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+    arrowLeft:'<path d="M19 12H5M11 6l-6 6 6 6"/>',
+    moon:'<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+    sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>'
+  };
+
+  function localIcon(name, sz){
+    return '<span class="ico"><svg width="'+sz+'" height="'+sz+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">'+(FALLBACK_ICONS[name]||'')+'</svg></span>';
+  }
+
+  function hydrateFallback(){
+    document.querySelectorAll("[data-icon]").forEach(el=>{
+      if(!el.innerHTML.trim()){
+        el.innerHTML = '<svg width="'+(el.getAttribute("data-size")||16)+'" height="'+(el.getAttribute("data-size")||16)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">'+(FALLBACK_ICONS[el.getAttribute("data-icon")]||'')+'</svg>';
+        el.classList.add("ico");
+      }
+    });
+  }
+
+  function localApplyTheme(t){
+    document.documentElement.setAttribute("data-theme", t);
+    try{ localStorage.setItem("sw_theme", JSON.stringify(t)); }catch(e){}
+    document.querySelectorAll("[data-theme-label]").forEach(el => el.textContent = t==="dark" ? "Light Mode" : "Dark Mode");
+    document.querySelectorAll("[data-theme-icon]").forEach(el => el.innerHTML = localIcon(t==="dark" ? "sun" : "moon", 14));
+  }
+
+  function startLocalClock(){
+    const el = $("#portalClock"); if(!el) return;
+    const DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+    const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    const pad = n => n<10?"0"+n:""+n;
+    const tick = ()=>{
+      const d = new Date();
+      el.textContent = DAYS[d.getDay()]+"  "+pad(d.getDate())+" "+MON[d.getMonth()]+"  "+pad(d.getHours())+":"+pad(d.getMinutes());
+    };
+    tick(); setInterval(tick, 30000);
+  }
+
+  window.SW_PORTAL = {
+    config: { instituteName:"Science World", logoUrl:"logo.png" },
+    configExists: false,
+    configLoaded: false,
+    showStep(id){
+      document.querySelectorAll(".step").forEach(s => s.classList.toggle("active", s.id === id));
+    }
+  };
+
+  if(SW){
+    SW.initTheme();
+    SW.hydrateIcons();
+    SW.wireLogoFallbacks();
+    SW.startClock($("#portalClock"));
+    const cached = SW.cacheGet("sw_config_cache");
+    if(cached && cached.config){
+      window.SW_PORTAL.config = cached.config;
+      window.SW_PORTAL.configExists = !!cached.configExists;
+      SW.applyBranding(cached.config);
+    }
+  } else {
+    let savedTheme = "light";
+    try{ savedTheme = JSON.parse(localStorage.getItem("sw_theme") || '"light"'); }catch(e){}
+    localApplyTheme(savedTheme);
+    hydrateFallback();
+    startLocalClock();
+    const pill = $("#connPill");
+    pill.className = "pill bad";
+    pill.innerHTML = '<span class="dot"></span>core.js missing';
+    $("#diagMsg").textContent = "core.js is not found in this folder. Place core.js next to index.html and reload.";
+  }
+
+  /* Bind UI buttons immediately — NEVER wait on Firebase */
+  $("#btnTheme").addEventListener("click", ()=>{
+    if(SW) SW.toggleTheme();
+    else localApplyTheme(document.documentElement.getAttribute("data-theme")==="dark" ? "light" : "dark");
+  });
+
+  $("#btnChooseStudent").addEventListener("click", ()=>{
+    if(localStorage.getItem("sw_student_id")){ location.href = "student.html"; return; }
+    window.SW_PORTAL.showStep("step-student");
+    setTimeout(()=> $("#stuNameInput").focus(), 40);
+  });
+
+  $("#btnChooseAdmin").addEventListener("click", ()=>{
+    if(localStorage.getItem("sw_admin")==="1" && window.SW_PORTAL.configExists){ location.href = "admin.html"; return; }
+    const goSetup = window.SW_PORTAL.configLoaded && !window.SW_PORTAL.configExists;
+    window.SW_PORTAL.showStep(goSetup ? "step-setup" : "step-admin");
+    setTimeout(()=> (goSetup ? $("#setupName") : $("#adminPassInput")).focus(), 40);
+  });
+
+  $("#backFromStudent").addEventListener("click", ()=> window.SW_PORTAL.showStep("step-choice"));
+  $("#backFromAdmin").addEventListener("click", ()=> window.SW_PORTAL.showStep("step-choice"));
+  $("#backFromSetup").addEventListener("click", ()=> window.SW_PORTAL.showStep("step-choice"));
+
+  /* Detect if Firebase module failed to boot after 4s */
+  setTimeout(()=>{
+    if(!window.__swModuleReady && SW){
+      const pill = $("#connPill");
+      pill.className = "pill warn";
+      pill.innerHTML = '<span class="dot"></span>Cloud blocked';
+      $("#diagMsg").textContent = "Firebase script did not load. Check your internet connection or open via Live Server / hosting (not restricted preview).";
+    }
+  }, 4500);
+})();
+</script>
+
+<!-- MODULE SCRIPT: Firebase Auth & Firestore Logic -->
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getFirestore, collection, doc, getDoc, getDocs, setDoc, query, where, enableIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
+window.__swModuleReady = true;
 const SW = window.SW;
+const P = window.SW_PORTAL;
 const $ = s => document.querySelector(s);
 
-/* 1. Paint UI & Attach ALL listeners FIRST (instant response, never blocked by network!) */
-SW.initTheme();
-SW.hydrateIcons();
-SW.wireLogoFallbacks();
-SW.startClock($("#portalClock"));
+if(!SW) throw new Error("core.js not loaded");
 
-const cached = SW.cacheGet("sw_config_cache");
-let config = cached?.config || { instituteName:"Science World", logoUrl:"logo.png" };
-let configExists = cached?.configExists ?? false;
-let configLoaded = false;
-SW.applyBranding(config);
-
-function showStep(id){
-  document.querySelectorAll(".step").forEach(s => s.classList.toggle("active", s.id === id));
-}
-
-$("#btnTheme").addEventListener("click", ()=> SW.toggleTheme());
-$("#btnChooseStudent").addEventListener("click", ()=>{
-  const saved = localStorage.getItem("sw_student_id");
-  if(saved){ location.href = "student.html"; return; }
-  showStep("step-student");
-  setTimeout(()=> $("#stuNameInput").focus(), 40);
-});
-$("#btnChooseAdmin").addEventListener("click", ()=>{
-  if(localStorage.getItem("sw_admin") === "1" && configExists){ location.href = "admin.html"; return; }
-  showStep(configLoaded && !configExists ? "step-setup" : "step-admin");
-  setTimeout(()=> (configLoaded && !configExists ? $("#setupName") : $("#adminPassInput")).focus(), 40);
-});
-$("#backFromStudent").addEventListener("click", ()=> showStep("step-choice"));
-$("#backFromAdmin").addEventListener("click", ()=> showStep("step-choice"));
-$("#backFromSetup").addEventListener("click", ()=> showStep("step-choice"));
-
-/* 2. Firebase Initialization (Non-blocking) */
 const app = initializeApp(SW.firebaseConfig);
 const db = getFirestore(app);
 const auth = getAuth(app);
@@ -297,28 +374,30 @@ signInAnonymously(auth).catch(e => { console.error(e); authRes(null); });
 async function ensureConfig(){
   await Promise.race([authReady, new Promise(r=>setTimeout(r, 6000))]);
   const snap = await getDoc(doc(db,"config","settings"));
-  configLoaded = true;
+  P.configLoaded = true;
   if(snap.exists()){
-    config = snap.data();
-    configExists = true;
-    SW.applyBranding(config);
-    SW.cacheSet("sw_config_cache", { config, configExists });
+    P.config = snap.data();
+    P.configExists = true;
+    SW.applyBranding(P.config);
+    SW.cacheSet("sw_config_cache", { config: P.config, configExists: true });
   } else {
-    configExists = false;
+    P.configExists = false;
   }
   const pill = $("#connPill");
   pill.className = "pill good";
-  pill.innerHTML = `<span class="dot"></span>Connected`;
+  pill.innerHTML = '<span class="dot"></span>Connected';
+  $("#diagMsg").textContent = "";
 }
 
 ensureConfig().catch(e => {
   console.error(e);
   const pill = $("#connPill");
   pill.className = "pill warn";
-  pill.innerHTML = `<span class="dot"></span>Offline mode`;
+  pill.innerHTML = '<span class="dot"></span>Offline';
+  $("#diagMsg").textContent = "Could not reach Firestore: " + (e.message || "Check internet");
 });
 
-/* 3. Student Login Flow */
+/* Student Login */
 $("#btnStudentSubmit").addEventListener("click", studentLogin);
 $("#stuNameInput").addEventListener("keydown", e => { if(e.key === "Enter") studentLogin(); });
 
@@ -327,14 +406,14 @@ async function studentLogin(){
   const err = $("#stuErr"), sg = $("#stuSuggest"), btn = $("#btnStudentSubmit");
   err.textContent = ""; sg.innerHTML = "";
   if(!nm){ err.textContent = "Please enter your full name."; return; }
-  btn.disabled = true; btn.innerHTML = `<span class="spinner"></span>Verifying`;
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>Verifying';
   try{
     await Promise.race([authReady, new Promise(r=>setTimeout(r, 6000))]);
     const snap = await getDocs(query(collection(db,"students"), where("nameLower","==", nm.toLowerCase())));
     const matches = snap.docs.filter(d => d.data().active !== false).map(d => ({ id:d.id, ...d.data() }));
     if(!matches.length){ err.textContent = "Name not registered. Please contact your administrator."; return; }
     if(matches.length === 1){ enterStudent(matches[0]); return; }
-    sg.innerHTML = `<div style="font-size:12px;color:var(--muted);margin-top:12px;">Multiple matches found. Select your class and batch:</div>`;
+    sg.innerHTML = '<div style="font-size:12px;color:var(--muted);margin-top:12px;">Multiple matches found. Select your class and batch:</div>';
     matches.forEach(m => {
       const b = document.createElement("button");
       b.type = "button"; b.className = "suggest-item";
@@ -356,7 +435,7 @@ function enterStudent(s){
   location.href = "student.html";
 }
 
-/* 4. Admin Login Flow */
+/* Admin Login */
 $("#btnAdminSubmit").addEventListener("click", adminLogin);
 $("#adminPassInput").addEventListener("keydown", e => { if(e.key === "Enter") adminLogin(); });
 
@@ -365,12 +444,12 @@ async function adminLogin(){
   const err = $("#adminErr"), btn = $("#btnAdminSubmit");
   err.textContent = "";
   if(!pass){ err.textContent = "Please enter your password."; return; }
-  btn.disabled = true; btn.innerHTML = `<span class="spinner"></span>Authenticating`;
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>Authenticating';
   try{
-    if(!configLoaded || !config.adminPasswordHash) await ensureConfig();
-    if(!configExists){ showStep("step-setup"); return; }
+    if(!P.configLoaded || !P.config.adminPasswordHash) await ensureConfig();
+    if(!P.configExists){ P.showStep("step-setup"); return; }
     const h = await SW.sha256Hex(pass);
-    if(h === config.adminPasswordHash){
+    if(h === P.config.adminPasswordHash){
       localStorage.setItem("sw_admin", "1");
       location.href = "admin.html";
     } else {
@@ -384,14 +463,14 @@ async function adminLogin(){
   }
 }
 
-/* 5. First-time Setup */
+/* First-Time Setup */
 $("#btnSetupSubmit").addEventListener("click", async ()=>{
   const nm = $("#setupName").value.trim() || "Science World";
   const p1 = $("#setupPass").value, p2 = $("#setupPass2").value, err = $("#setupErr");
   err.textContent = "";
   if(p1.length < 4){ err.textContent = "Password must be at least 4 characters."; return; }
   if(p1 !== p2){ err.textContent = "Passwords do not match."; return; }
-  const btn = $("#btnSetupSubmit"); btn.disabled = true; btn.innerHTML = `<span class="spinner"></span>Saving`;
+  const btn = $("#btnSetupSubmit"); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>Saving';
   try{
     await authReady;
     const data = {
