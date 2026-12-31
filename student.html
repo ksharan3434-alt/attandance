@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>Science World — Student Portal</title>
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com">
+<link rel="preconnect" href="https://www.gstatic.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+.hero-banner{
+  background:linear-gradient(135deg,#0F172A 0%,#1E293B 58%,#1E1B4B 100%);
+  color:#fff;border-radius:18px;padding:24px 26px;margin-bottom:18px;
+  display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;
+  box-shadow:var(--shadow);position:relative;overflow:hidden;
+}
+.hero-banner::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:radial-gradient(rgba(255,255,255,.08) 1px,transparent 1px);
+  background-size:20px 20px;mask-image:linear-gradient(90deg,transparent 40%,rgba(0,0,0,.6));
+}
+.hb-left{position:relative;z-index:1;}
+.hb-eyebrow{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#A5B4FC;margin-bottom:6px;}
+.hb-title{font-family:'Plus Jakarta Sans',sans-serif;font-size:24px;font-weight:800;letter-spacing:-.025em;}
+.hb-meta{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap;}
+.hb-right{position:relative;z-index:1;display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.mark-hero-btn{
+  background:#FFFFFF;color:#0F172A;border:none;border-radius:10px;
+  padding:11px 18px;font-weight:700;font-size:13.5px;display:inline-flex;align-items:center;gap:8px;
+  box-shadow:0 4px 14px rgba(0,0,0,.22);transition:transform .14s var(--ease), background .14s ease;
+}
+.mark-hero-btn:hover{background:#EEF2FF;transform:translateY(-1px);}
+.mark-hero-btn:active{transform:scale(.98);}
+.mark-hero-btn.done{background:#059669;color:#fff;}
+
+.goal-card-bar{height:10px;background:var(--surface-3);border-radius:99px;overflow:hidden;margin:10px 0 8px;position:relative;}
+.goal-fill{height:100%;border-radius:99px;background:var(--primary);transition:width .4s var(--ease);}
+.goal-mark{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);opacity:.45;}
+
+.gps-wrap{max-width:520px;margin:0 auto;}
+.gps-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0;}
+.gps-metric{
+  background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:11px 12px;text-align:center;
+}
+.gps-metric .lbl{font-size:10.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;}
+.gps-metric .val{font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:700;margin-top:4px;color:var(--ink);}
+@media (max-width:600px){ .gps-metrics{grid-template-columns:1fr 1fr;} }
+</style>
+</head>
+<body>
+
+<div id="toastWrap" class="toast-wrap"></div>
+
+<div class="shell">
+  <div class="sb-backdrop" id="sbBackdrop"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-head">
+      <img class="brand-logo sw-logo" src="logo.png" alt="logo">
+      <div class="logo-fallback">SW</div>
+      <div class="sb-brand">
+        <div class="nm sw-title">Science World</div>
+        <div class="sub">Student Portal</div>
+      </div>
+    </div>
+    <nav class="sb-nav" id="stuNav">
+      <div class="sb-group">Portal</div>
+      <button class="nav-item active" data-view="overview" type="button"><span data-icon="grid" data-size="16"></span>Overview</button>
+      <button class="nav-item" data-view="mark" type="button"><span data-icon="mapPin" data-size="16"></span>Mark Attendance</button>
+      <button class="nav-item" data-view="calendar" type="button"><span data-icon="calendar" data-size="16"></span>Calendar &amp; Log</button>
+      <div class="sb-group">Insights</div>
+      <button class="nav-item" data-view="analytics" type="button"><span data-icon="barChart" data-size="16"></span>My Analytics</button>
+      <button class="nav-item" data-view="notices" type="button"><span data-icon="clock" data-size="16"></span>Holidays</button>
+      <div class="sb-group">Connect</div>
+      <button class="nav-item" data-view="chat" type="button"><span data-icon="message" data-size="16"></span>Support Chat<span class="ni-badge" id="navChatBadge" style="display:none;">1</span></button>
+      <button class="nav-item" data-view="profile" type="button"><span data-icon="user" data-size="16"></span>Profile</button>
+    </nav>
+    <div class="sb-foot">
+      <button class="btn sm secondary full" id="btnTheme" type="button">
+        <span data-theme-icon data-size="14"></span><span data-theme-label>Dark Mode</span>
+      </button>
+      <button class="btn sm ghost full" id="btnLogout" type="button" style="justify-content:center;">
+        <span data-icon="logout" data-size="15"></span>Switch Account
+      </button>
+    </div>
+  </aside>
+
+  <div class="shell-main">
+    <header class="topbar">
+      <button class="icon-btn tb-menu-btn" id="btnMenu" type="button"><span data-icon="menu" data-size="18"></span></button>
+      <div class="tb-title-wrap">
+        <div class="tb-title" id="tbTitle">Overview</div>
+        <div class="tb-sub" id="tbSub">Personal attendance workspace</div>
+      </div>
+      <div class="spacer"></div>
+      <span id="syncPill" class="pill info" style="display:none;"><span class="dot pulse"></span>Syncing</span>
+      <div class="tb-clock" id="tbClock">—</div>
+      <button class="btn sm good" id="tbMarkBtn" type="button"><span data-icon="mapPin" data-size="14"></span>Mark Attendance</button>
+    </header>
+
+    <main class="content">
+      <!-- ===== OVERVIEW ===== -->
+      <div class="view active" id="view-overview">
+        <div class="hero-banner">
+          <div class="hb-left">
+            <div class="hb-eyebrow" id="heroGreeting">Student Workspace</div>
+            <div class="hb-title" id="heroName">Loading...</div>
+            <div class="hb-meta" id="heroMeta"></div>
+          </div>
+          <div class="hb-right">
+            <span class="pill" id="heroTodayPill" style="background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.2);">Checking today</span>
+            <button class="mark-hero-btn" id="heroMarkBtn" type="button">
+              <span data-icon="mapPin" data-size="16"></span><span id="heroMarkLbl">Mark Attendance</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="kpi-grid stagger">
+          <div class="kpi">
+            <div class="kpi-top"><span class="kpi-label">This Month Rate</span><span class="kpi-ic"><span data-icon="target" data-size="16"></span></span></div>
+            <div class="kpi-val" id="ovPct">—</div>
+            <div class="kpi-foot" id="ovPctFoot">—</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-top"><span class="kpi-label">Present Days</span><span class="kpi-ic good"><span data-icon="checkCircle" data-size="16"></span></span></div>
+            <div class="kpi-val" style="color:var(--good-ink);" id="ovP">—</div>
+            <div class="kpi-foot">Current month</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-top"><span class="kpi-label">Current Streak</span><span class="kpi-ic info"><span data-icon="flame" data-size="16"></span></span></div>
+            <div class="kpi-val" id="ovStreak">—</div>
+            <div class="kpi-foot" id="ovLongest">Longest: —</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-top"><span class="kpi-label">Absent Days</span><span class="kpi-ic bad"><span data-icon="alert" data-size="16"></span></span></div>
+            <div class="kpi-val" style="color:var(--bad-ink);" id="ovA">—</div>
+            <div class="kpi-foot">Current month</div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="grid-template-columns:1.35fr 1fr;margin-bottom:16px;">
+          <div class="card">
+            <div class="card-head">
+              <div><div class="card-title">Monthly Consistency</div><div class="card-sub">Attendance % across recent months</div></div>
+              <button class="btn xs secondary" id="ovDownloadPdf" type="button"><span data-icon="download" data-size="13"></span>PDF Report</button>
+            </div>
+            <div class="chart-box"><canvas id="chartStuMonthly"></canvas><div class="chart-tip" id="tipStuMonthly"></div></div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <div><div class="card-title">Attendance Goal Planner</div><div class="card-sub">Smart 75% threshold calculator</div></div>
+            </div>
+            <div id="goalPlanner"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div><div class="card-title">Recent Activity</div><div class="card-sub">Your latest 8 attendance entries</div></div>
+            <button class="btn xs ghost" id="ovViewAllLog" type="button">View full log<span data-icon="arrowRight" data-size="13"></span></button>
+          </div>
+          <div id="ovRecent"></div>
+        </div>
+      </div>
+
+      <!-- ===== MARK ATTENDANCE (GPS) ===== -->
+      <div class="view" id="view-mark">
+        <div class="gps-wrap">
+          <div class="card" style="padding:28px 26px;text-align:center;">
+            <div class="row-between" style="margin-bottom:12px;">
+              <span class="pill" id="gpsWindowPill"><span class="dot"></span>Checking window</span>
+              <a class="btn xs secondary" id="gpsMapLink" href="#" target="_blank" rel="noopener">Open Maps<span data-icon="external" data-size="12"></span></a>
+            </div>
+
+            <div class="gps-stage" id="gpsStage">
+              <div class="gps-ring"></div>
+              <div class="gps-ring r2"></div>
+              <div class="gps-ring r3"></div>
+              <div class="gps-core" id="gpsCore">
+                <span data-icon="mapPin" data-size="28"></span>
+              </div>
+            </div>
+
+            <h2 id="gpsHeading" style="font-size:21px;margin-bottom:4px;">Verify Your Location</h2>
+            <p id="gpsSub" style="color:var(--muted);font-size:13.5px;margin:0;">Ensure GPS is enabled with high accuracy while inside the institute radius.</p>
+
+            <div class="gps-metrics">
+              <div class="gps-metric"><div class="lbl">Radius Limit</div><div class="val" id="gpsLimit">—</div></div>
+              <div class="gps-metric"><div class="lbl">Accuracy</div><div class="val" id="gpsAcc">—</div></div>
+              <div class="gps-metric"><div class="lbl">Distance</div><div class="val" id="gpsDist">—</div></div>
+            </div>
+
+            <div id="gpsWindowInfo" style="font-size:12px;color:var(--muted);margin-bottom:16px;">Window: —</div>
+
+            <button class="btn full lg good" id="btnGpsMark" type="button">
+              <span data-icon="mapPin" data-size="17"></span>Mark Present Now
+            </button>
+
+            <div id="gpsFeedback" style="margin-top:14px;font-size:13px;font-weight:600;min-height:18px;"></div>
+
+            <div id="gpsReceipt" style="display:none;margin-top:18px;text-align:left;background:var(--good-soft);border:1px solid rgba(5,150,105,.3);border-radius:12px;padding:14px 16px;">
+              <div style="font-weight:700;font-size:13.5px;color:var(--good-ink);margin-bottom:4px;">Attendance Receipt Verified</div>
+              <div id="gpsReceiptBody" style="font-size:12.5px;color:var(--ink-2);line-height:1.55;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== CALENDAR & LOG ===== -->
+      <div class="view" id="view-calendar">
+        <div class="toolbar">
+          <div class="seg" id="calRangeSeg">
+            <button class="active" data-range="month" type="button">Monthly</button>
+            <button data-range="30" type="button">30 Days</button>
+            <button data-range="60" type="button">60 Days</button>
+            <button data-range="90" type="button">90 Days</button>
+          </div>
+          <div class="row" id="calMonthPickers" style="gap:8px;">
+            <select id="calMonth" class="input" style="width:140px;"></select>
+            <select id="calYear" class="input" style="width:96px;"></select>
+          </div>
+          <div class="spacer"></div>
+          <button class="btn sm secondary" id="btnCalCsv" type="button"><span data-icon="download" data-size="13"></span>CSV</button>
+          <button class="btn sm" id="btnCalPdf" type="button"><span data-icon="fileText" data-size="13"></span>PDF Report</button>
+        </div>
+
+        <div class="card" style="margin-bottom:16px;">
+          <div id="calGridWrap"></div>
+          <div class="cal-legend">
+            <span><i class="dot" style="color:var(--good);"></i>Present</span>
+            <span><i class="dot" style="color:var(--bad);"></i>Absent</span>
+            <span><i class="dot" style="color:var(--warn);"></i>Closed / Holiday</span>
+            <span style="margin-left:auto;" id="calSummaryInline" class="mono"></span>
+          </div>
+        </div>
+
+        <div class="card" style="padding:0;overflow:hidden;">
+          <div style="padding:16px 20px;border-bottom:1px solid var(--border);" class="row-between">
+            <div class="card-title">Detailed Attendance Log</div>
+            <select id="logFilter" class="input" style="width:140px;padding:6px 10px;font-size:12.5px;">
+              <option value="">All Status</option>
+              <option value="present">Present</option>
+              <option value="absent">Absent</option>
+            </select>
+          </div>
+          <div class="table-wrap" style="border:none;border-radius:0;box-shadow:none;">
+            <table class="tbl">
+              <thead><tr><th>Date</th><th>Day</th><th>Status</th><th>Method</th><th>Details</th></tr></thead>
+              <tbody id="logBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== ANALYTICS ===== -->
+      <div class="view" id="view-analytics">
+        <div class="grid-2" style="margin-bottom:16px;">
+          <div class="card">
+            <div class="card-head"><div><div class="card-title">Day-of-Week Consistency</div><div class="card-sub">Which days you attend most regularly</div></div></div>
+            <div class="chart-box"><canvas id="chartDow"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div><div class="card-title">Overall Record Summary</div><div class="card-sub">All recorded sessions since launch</div></div></div>
+            <div class="chart-box"><canvas id="chartStuSplit"></canvas></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><div class="card-title">Target Simulator</div><div class="card-sub">See exactly how many classes you need for your target percentage</div></div></div>
+          <div class="row" style="margin-bottom:14px;">
+            <div class="seg" id="simSeg">
+              <button class="active" data-target="75" type="button">75% Target</button>
+              <button data-target="85" type="button">85% Target</button>
+              <button data-target="90" type="button">90% Target</button>
+              <button data-target="95" type="button">95% Target</button>
+            </div>
+          </div>
+          <div id="simResult" style="font-size:14px;line-height:1.6;"></div>
+        </div>
+      </div>
+
+      <!-- ===== HOLIDAYS & NOTICES ===== -->
+      <div class="view" id="view-notices">
+        <div class="card">
+          <div class="card-head"><div><div class="card-title">Institute Holiday Calendar</div><div class="card-sub">Official closures posted by administrator</div></div></div>
+          <div id="noticesList"></div>
+        </div>
+      </div>
+
+      <!-- ===== SUPPORT CHAT ===== -->
+      <div class="view" id="view-chat">
+        <div class="card" style="padding:0;overflow:hidden;">
+          <div class="chat-main" style="height:calc(100vh - var(--topbar-h) - 84px);min-height:460px;">
+            <div class="chat-main-head">
+              <div><strong style="font-size:14.5px;">Direct Admin Support</strong><div style="font-size:11.5px;color:var(--muted);">Real-time messaging with <span class="sw-title">Science World</span></div></div>
+            </div>
+            <div class="chat-msgs" id="stuChatMsgs"></div>
+            <div class="quick-replies">
+              <button class="qr-chip" type="button">Aaj mera GPS check-in fail ho raha hai.</button>
+              <button class="qr-chip" type="button">Kal absent lag gayi thi, please check.</button>
+              <button class="qr-chip" type="button">Kal class hai ya holiday?</button>
+            </div>
+            <div class="chat-compose">
+              <input class="input" id="stuChatInput" placeholder="Write a message to admin...">
+              <button class="btn" id="stuChatSend" type="button"><span data-icon="send" data-size="15"></span>Send</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== PROFILE ===== -->
+      <div class="view" id="view-profile">
+        <div class="card" style="max-width:560px;">
+          <div class="row" style="gap:16px;margin-bottom:20px;">
+            <div class="avatar" id="profAvatar" style="width:56px;height:56px;font-size:20px;">SW</div>
+            <div>
+              <h2 id="profName" style="font-size:20px;">—</h2>
+              <div id="profMeta" class="row" style="gap:6px;margin-top:5px;"></div>
+            </div>
+          </div>
+          <div id="profDetails" style="display:grid;gap:10px;border-top:1px solid var(--border);padding-top:16px;"></div>
+          <div class="row" style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border);">
+            <button class="btn secondary" id="profRefresh" type="button"><span data-icon="refresh" data-size="15"></span>Sync Latest Data</button>
+            <button class="btn danger" id="profLogout" type="button"><span data-icon="logout" data-size="15"></span>Switch Student</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="core.js"></script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, doc, getDoc, getDocs, setDoc, addDoc, query, where, orderBy, onSnapshot, serverTimestamp, enableIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+const SW = window.SW;
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+
+const studentId = localStorage.getItem("sw_student_id");
+if(!studentId){ location.replace("index.html"); throw new Error("No student session"); }
+
+/* 1. Immediate UI bootstrap before network */
+SW.initTheme();
+SW.hydrateIcons();
+SW.wireLogoFallbacks();
+SW.startClock($("#tbClock"));
+
+let config = SW.cacheGet("sw_config_cache")?.config || { instituteName:"Science World", logoUrl:"logo.png", geoRadius:120, checkinStart:"07:00", checkinEnd:"10:00" };
+let student = SW.cacheGet("sw_student_cache_"+studentId) || { id:studentId, name:"Student", class:"", batch:"" };
+let recordsByDate = SW.cacheGet("sw_att_full_"+studentId) || {};
+let statusMap = SW.cacheGet("sw_att_cache_"+studentId) || {};
+let closures = [];
+let currentView = "overview";
+let calRange = "month";
+let simTarget = 75;
+let unsubChat = null;
+let unsubChatBadge = null;
+
+const VIEW_META = {
+  overview: ["Overview", "Personal attendance workspace"],
+  mark: ["Mark Attendance", "GPS geofence check-in"],
+  calendar: ["Calendar & Log", "Monthly grid & full entry log"],
+  analytics: ["My Analytics", "Consistency charts & target planner"],
+  notices: ["Holidays & Notices", "Official institute closures"],
+  chat: ["Support Chat", "Direct message to administrator"],
+  profile: ["Profile", "Account details & session"]
+};
+
+SW.applyBranding(config);
+
+function openMenu(on){ $("#sidebar").classList.toggle("open", on); $("#sbBackdrop").classList.toggle("open", on); }
+$("#btnMenu").addEventListener("click", ()=> openMenu(true));
+$("#sbBackdrop").addEventListener("click", ()=> openMenu(false));
+$("#btnTheme").addEventListener("click", ()=>{
+  SW.toggleTheme();
+  if(currentView==="overview") drawMonthlyChart();
+  if(currentView==="analytics"){ drawDowChart(); drawSplitChart(); }
+});
+$("#btnLogout").addEventListener("click", logout);
+$("#profLogout").addEventListener("click", logout);
+function logout(){
+  stopGps();
+  if(unsubChat){ unsubChat(); unsubChat = null; }
+  if(unsubChatBadge){ unsubChatBadge(); unsubChatBadge = null; }
+  localStorage.removeItem("sw_student_id");
+  location.href = "index.html";
+}
+
+function switchView(v){
+  if(currentView === "mark" && v !== "mark") stopGps();
+  currentView = v;
+  $$("#stuNav .nav-item").forEach(b => b.classList.toggle("active", b.dataset.view === v));
+  $$(".view").forEach(el => el.classList.toggle("active", el.id === "view-"+v));
+  const [t,s] = VIEW_META[v] || ["Portal",""];
+  $("#tbTitle").textContent = t; $("#tbSub").textContent = s;
+  openMenu(false);
+
+  if(v === "overview") renderOverview();
+  else if(v === "mark") openGpsView();
+  else if(v === "calendar") renderCalendarView();
+  else if(v === "analytics") renderAnalyticsView();
+  else if(v === "notices") renderNotices();
+  else if(v === "chat") openChat();
+  else if(v === "profile") renderProfile();
+}
+$$("#stuNav .nav-item").forEach(b => b.addEventListener("click", ()=> switchView(b.dataset.view)));
+$("#tbMarkBtn").addEventListener("click", ()=> switchView("mark"));
+$("#heroMarkBtn").addEventListener("click", ()=> switchView("mark"));
+$("#ovViewAllLog").addEventListener("click", ()=> switchView("calendar"));
+
+/* Month selector setup */
+const ySel = $("#calYear"), mSel = $("#calMonth");
+ySel.innerHTML = SW.yearOpts(config.defaultYear || new Date().getFullYear());
+ySel.value = Math.max(new Date().getFullYear(), SW.APP_START_YEAR);
+mSel.innerHTML = SW.monthOpts(ySel.value);
+mSel.value = SW.clampMonth(ySel.value, new Date().getMonth());
+ySel.addEventListener("change", ()=>{ mSel.innerHTML=SW.monthOpts(ySel.value); mSel.value=SW.clampMonth(ySel.value, parseInt(mSel.value,10)||0); renderCalendarView(); });
+mSel.addEventListener("change", renderCalendarView);
+$("#logFilter").addEventListener("change", renderLogTable);
+$$("#calRangeSeg button").forEach(b => b.addEventListener("click", ()=>{
+  calRange = b.dataset.range;
+  $$("#calRangeSeg button").forEach(x=>x.classList.toggle("active", x===b));
+  $("#calMonthPickers").style.display = calRange === "month" ? "flex" : "none";
+  renderCalendarView();
+}));
+$$("#simSeg button").forEach(b => b.addEventListener("click", ()=>{
+  simTarget = parseInt(b.dataset.target, 10);
+  $$("#simSeg button").forEach(x=>x.classList.toggle("active", x===b));
+  renderSimulator();
+}));
+
+/* Initial cached paint */
+paintHeader();
+renderOverview();
+
+/* Responsive chart redraw */
+window.addEventListener("resize", SW.debounce(()=>{
+  if(currentView === "overview") drawMonthlyChart();
+  if(currentView === "analytics"){ drawDowChart(); drawSplitChart(); }
+}, 150));
+
+/* 2. Firebase init & live sync */
+const app = initializeApp(SW.firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+enableIndexedDbPersistence(db).catch(()=>{});
+let authRes; const authReady = new Promise(r=>authRes=r);
+onAuthStateChanged(auth, u=>{ if(u) authRes(u); });
+signInAnonymously(auth).catch(()=> authRes(null));
+
+async function syncAll(){
+  $("#syncPill").style.display = "inline-flex";
+  try{
+    await Promise.race([authReady, new Promise(r=>setTimeout(r, 6000))]);
+    const [cfgSnap, stuSnap, attSnap, clSnap] = await Promise.all([
+      getDoc(doc(db,"config","settings")),
+      getDoc(doc(db,"students",studentId)),
+      getDocs(query(collection(db,"attendance"), where("studentId","==",studentId))),
+      getDocs(collection(db,"closures"))
+    ]);
+    if(cfgSnap.exists()){ config = { ...config, ...cfgSnap.data() }; SW.applyBranding(config); SW.cacheSet("sw_config_cache",{config,configExists:true}); }
+    if(!stuSnap.exists() || stuSnap.data().active === false){
+      SW.toast("Account inactive or removed.","err");
+      setTimeout(logout, 1500); return;
+    }
+    student = { id:studentId, ...stuSnap.data() };
+    SW.cacheSet("sw_student_cache_"+studentId, student);
+
+    recordsByDate = {}; statusMap = {};
+    attSnap.forEach(d => {
+      const v = d.data();
+      statusMap[v.date] = v.status;
+      recordsByDate[v.date] = {
+        status: v.status,
+        method: v.method || "manual",
+        distance: v.distance ?? null,
+        accuracy: v.accuracy ?? null,
+        markedAtMs: v.markedAt?.toMillis ? v.markedAt.toMillis() : null
+      };
+    });
+    SW.cacheSet("sw_att_cache_"+studentId, statusMap);
+    SW.cacheSet("sw_att_full_"+studentId, recordsByDate);
+
+    closures = clSnap.docs.map(d=>({ id:d.id, ...d.data() })).filter(c=>c.closed).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+
+    paintHeader();
+    switchView(currentView);
+    watchUnreadChat();
+  } catch(e){
+    console.error(e);
+    SW.toast("Offline — showing cached data.","warn");
+  } finally {
+    $("#syncPill").style.display = "none";
+  }
+}
+
+$("#profRefresh").addEventListener("click", syncAll);
+syncAll();
+
+function watchUnreadChat(){
+  if(unsubChatBadge) unsubChatBadge();
+  unsubChatBadge = onSnapshot(doc(db,"chats",studentId), snap => {
+    const unread = snap.exists() && snap.data().unreadByStudent === true;
+    $("#navChatBadge").style.display = unread && currentView !== "chat" ? "inline-block" : "none";
+  }, ()=>{});
+}
+
+function paintHeader(){
+  const hr = new Date().getHours();
+  const greet = hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening";
+  $("#heroGreeting").textContent = `${greet} · ${config.instituteName || "Science World"}`;
+  $("#heroName").textContent = student.name || "Student";
+  $("#heroMeta").innerHTML = `<span class="pill" style="background:rgba(255,255,255,.14);color:#fff;">${SW.esc(student.class||"—")}</span><span class="pill" style="background:rgba(255,255,255,.14);color:#fff;">${SW.esc(student.batch||"—")}</span>`;
+  $("#stuHeaderMeta").textContent = `${student.name} · ${student.batch}`;
+
+  const td = SW.todayStr(), rec = recordsByDate[td];
+  const isClosed = closures.some(c => c.date === td);
+  const pill = $("#heroTodayPill"), hBtn = $("#heroMarkBtn"), hLbl = $("#heroMarkLbl");
+  if(rec?.status === "present"){
+    pill.innerHTML = `<span class="dot" style="color:#34D399;"></span>Present Today`;
+    hBtn.classList.add("done"); hLbl.textContent = "Marked Present";
+  } else if(isClosed){
+    pill.innerHTML = `<span class="dot" style="color:#FBBF24;"></span>Institute Closed`;
+    hBtn.classList.remove("done"); hLbl.textContent = "Holiday Today";
+  } else if(rec?.status === "absent"){
+    pill.innerHTML = `<span class="dot" style="color:#FCA5A5;"></span>Absent Today`;
+    hBtn.classList.remove("done"); hLbl.textContent = "Check Status";
+  } else {
+    pill.innerHTML = `<span class="dot pulse" style="color:#38BDF8;"></span>Not Marked Yet`;
+    hBtn.classList.remove("done"); hLbl.textContent = "Mark Attendance";
+  }
+}
+
+/* Compute streaks from statusMap */
+function computeStreaks(){
+  const dates = Object.keys(statusMap).sort();
+  let longest = 0, cur = 0;
+  dates.forEach(d => {
+    if(statusMap[d] === "present"){ cur++; if(cur > longest) longest = cur; }
+    else if(statusMap[d] === "absent"){ cur = 0; }
+  });
+  let current = 0;
+  for(let i = dates.length - 1; i >= 0; i--){
+    if(statusMap[dates[i]] === "present") current++;
+    else if(statusMap[dates[i]] === "absent") break;
+  }
+  return { current, longest };
+}
+
+function getAllStats(){
+  let p=0, a=0;
+  Object.values(statusMap).forEach(st => { if(st==="present") p++; else if(st==="absent") a++; });
+  const tot = p + a, pct = tot ? Math.round((p/tot)*100) : 0;
+  return { p, a, tot, pct };
+}
+
+function getMonthStats(y, m){
+  const dim = SW.daysInMonth(y, m), td = SW.todayStr();
+  let p=0, a=0, c=0;
+  for(let d=1; d<=dim; d++){
+    const ds = `${y}-${SW.pad(m+1)}-${SW.pad(d)}`;
+    if(ds > td) continue;
+    if(statusMap[ds]==="present") p++;
+    else if(statusMap[ds]==="absent") a++;
+    else c++;
+  }
+  const tot = p + a, pct = tot ? Math.round((p/tot)*100) : 0;
+  return { p, a, c, tot, pct };
+}
+
+function renderOverview(){
+  const now = new Date(), y = now.getFullYear(), m = now.getMonth();
+  const ms = getMonthStats(y, m);
+  const { current, longest } = computeStreaks();
+  $("#ovPct").textContent = ms.pct + "%";
+  $("#ovPct").style.color = SW.pctColorVar(ms.pct);
+  $("#ovPctFoot").textContent = `${ms.p}/${ms.tot} classes marked`;
+  $("#ovP").textContent = ms.p;
+  $("#ovA").textContent = ms.a;
+  $("#ovStreak").textContent = `${current}d`;
+  $("#ovLongest").textContent = `Longest: ${longest} days`;
+
+  const all = getAllStats(), target = 75;
+  let advice = "";
+  if(!all.tot){
+    advice = "Start marking attendance to activate your goal planner.";
+  } else if(all.pct >= target){
+    const canMiss = Math.floor((all.p * 100 / target) - all.tot);
+    advice = canMiss > 0
+      ? `You are on track at <b>${all.pct}%</b>. You can miss up to <b>${canMiss}</b> upcoming session(s) and stay above ${target}%.`
+      : `You are right at <b>${all.pct}%</b>. Attend the next session to maintain your buffer.`;
+  } else {
+    const need = Math.ceil(((target * all.tot) - (100 * all.p)) / (100 - target));
+    advice = `Currently at <b>${all.pct}%</b> overall. Attend the next <b>${Math.max(1,need)}</b> consecutive session(s) to reach ${target}%.`;
+  }
+  $("#goalPlanner").innerHTML = `
+    <div class="row-between"><span style="font-size:13px;font-weight:600;">Overall Attendance</span><span class="mono" style="font-weight:700;color:${SW.pctColorVar(all.pct)};">${all.pct}% (${all.p}/${all.tot})</span></div>
+    <div class="goal-card-bar"><div class="goal-fill" style="width:${all.pct}%;background:${all.pct>=75?'var(--good)':'var(--bad)'};"></div><div class="goal-mark" style="left:75%;" title="75% Target"></div></div>
+    <div style="font-size:12.5px;color:var(--ink-2);line-height:1.55;margin-top:8px;">${advice}</div>
+  `;
+
+  const recent = Object.keys(recordsByDate).sort().reverse().slice(0, 8);
+  const el = $("#ovRecent");
+  if(!recent.length){
+    el.innerHTML = `<div class="empty">${SW.icon("clock",26)}<div>No attendance records yet.</div></div>`;
+  } else {
+    el.innerHTML = recent.map(ds => {
+      const r = recordsByDate[ds];
+      const isP = r.status === "present";
+      const tm = r.markedAtMs ? SW.formatClockTime(new Date(r.markedAtMs)) : "";
+      const methodTxt = r.method === "gps" ? `GPS${r.distance!=null?" · "+r.distance+"m":""}` : r.method === "auto" ? "Auto-Absent" : "Manual";
+      return `<div class="feed-item">
+        <div class="avatar ${isP?'good':'bad'}">${isP?'P':'A'}</div>
+        <div class="feed-body">
+          <div class="feed-title">${ds} · ${SW.DAYS[new Date(ds+"T00:00:00").getDay()]}</div>
+          <div class="feed-sub">${methodTxt}${tm ? " · "+tm : ""}</div>
+        </div>
+        <span class="pill ${isP?'good':'bad'}">${isP?'Present':'Absent'}</span>
+      </div>`;
+    }).join("");
+  }
+  drawMonthlyChart();
+}
+
+function drawMonthlyChart(){
+  const canvas = $("#chartStuMonthly"); if(!canvas) return;
+  const { ctx, w, h } = SW.setupCanvas(canvas);
+  const now = new Date(), pts = [];
+  for(let i=5; i>=0; i--){
+    const d = new Date(now.getFullYear(), now.getMonth()-i, 1);
+    const ms = getMonthStats(d.getFullYear(), d.getMonth());
+    pts.push({ label: SW.MONTHS[d.getMonth()].slice(0,3), pct: ms.pct, p: ms.p, tot: ms.tot });
+  }
+  const pl=36, pr=14, pt=16, pb=30, cw=w-pl-pr, ch=h-pt-pb;
+  ctx.clearRect(0,0,w,h);
+  ctx.strokeStyle = SW.cssVar("--border"); ctx.fillStyle = SW.cssVar("--muted");
+  ctx.font = "500 10.5px Inter,sans-serif"; ctx.textAlign="right"; ctx.textBaseline="middle";
+  [0,25,50,75,100].forEach(v => { const y=pt+ch-(v/100)*ch; ctx.beginPath(); ctx.moveTo(pl,y); ctx.lineTo(w-pr,y); ctx.stroke(); ctx.fillText(v+"%",pl-6,y); });
+  const bw = Math.min(46, (cw/pts.length)*0.58);
+  const bars = [];
+  ctx.textAlign="center";
+  pts.forEach((p, i) => {
+    const cx = pl + (cw/pts.length)*(i+0.5);
+    const bh = (p.pct/100)*ch;
+    ctx.fillStyle = p.pct >= 75 ? SW.cssVar("--primary") : p.tot ? SW.cssVar("--bad") : SW.cssVar("--border");
+    ctx.beginPath(); ctx.roundRect(cx-bw/2, pt+ch-bh, bw, bh, [7,7,0,0]); ctx.fill();
+    ctx.fillStyle = SW.cssVar("--ink"); ctx.font="700 11px Inter,sans-serif"; ctx.textBaseline="bottom";
+    if(p.tot) ctx.fillText(p.pct+"%", cx, pt+ch-bh-4);
+    ctx.fillStyle = SW.cssVar("--muted"); ctx.font="600 11px Inter,sans-serif"; ctx.textBaseline="top";
+    ctx.fillText(p.label, cx, pt+ch+9);
+    bars.push({ x:cx, y:pt+ch-bh, ...p });
+  });
+  canvas.onmousemove = e => {
+    const mx = e.clientX - canvas.getBoundingClientRect().left;
+    let best=bars[0], bd=1e9; bars.forEach(b=>{ const d=Math.abs(b.x-mx); if(d<bd){bd=d;best=b;} });
+    const tip = $("#tipStuMonthly");
+    tip.textContent = best.tot ? `${best.label}: ${best.pct}% (${best.p}/${best.tot})` : `${best.label}: No records`;
+    tip.style.left = best.x + "px"; tip.style.top = best.y + "px"; tip.style.opacity = "1";
+  };
+  canvas.onmouseleave = ()=> { $("#tipStuMonthly").style.opacity = "0"; };
+}
+
+/* ---------- CALENDAR & LOG ---------- */
+function getActiveDateList(){
+  const td = SW.todayStr(), list = [];
+  if(calRange === "month"){
+    const y=parseInt(ySel.value,10), m=parseInt(mSel.value,10);
+    for(let d=1; d<=SW.daysInMonth(y,m); d++) list.push(`${y}-${SW.pad(m+1)}-${SW.pad(d)}`);
+  } else {
+    const n = parseInt(calRange,10);
+    for(let i=n-1; i>=0; i--) list.push(SW.addDays(td,-i));
+  }
+  return list;
+}
+
+function renderCalendarView(){
+  const td = SW.todayStr(), list = getActiveDateList();
+  if(calRange === "month"){
+    $("#calGridWrap").innerHTML = SW.buildCalHtml(parseInt(ySel.value,10), parseInt(mSel.value,10), statusMap);
+  } else {
+    $("#calGridWrap").innerHTML = `<div class="cal-grid" style="grid-template-columns:repeat(auto-fill,minmax(52px,1fr));">${list.map(ds=>{
+      const st=statusMap[ds];
+      const cls=st==="present"?"present":st==="absent"?"absent":"closed";
+      return `<div class="cal-cell ${cls}${ds===td?' today':''}" title="${ds}"><span>${+ds.slice(8)}</span><span class="cs">${SW.MONTHS[+ds.slice(5,7)-1].slice(0,3)}</span></div>`;
+    }).join("")}</div>`;
+  }
+  let p=0,a=0; list.forEach(ds=>{ if(ds>td) return; if(statusMap[ds]==="present") p++; else if(statusMap[ds]==="absent") a++; });
+  const pct = (p+a) ? Math.round((p/(p+a))*100) : 0;
+  $("#calSummaryInline").textContent = `${p}P / ${a}A (${pct}%)`;
+  renderLogTable();
+}
+
+function renderLogTable(){
+  const filter = $("#logFilter").value, td = SW.todayStr();
+  const list = getActiveDateList().filter(ds => ds <= td).reverse().filter(ds => !filter || statusMap[ds] === filter);
+  const body = $("#logBody");
+  if(!list.length){ body.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:26px;">No entries for selected range.</td></tr>`; return; }
+  body.innerHTML = list.map(ds => {
+    const r = recordsByDate[ds];
+    const day = SW.DAYS[new Date(ds+"T00:00:00").getDay()];
+    const st = r?.status;
+    const pill = st==="present" ? `<span class="pill good">Present</span>` : st==="absent" ? `<span class="pill bad">Absent</span>` : `<span class="pill warn">Closed</span>`;
+    const meth = !r ? "—" : r.method==="gps" ? "GPS" : r.method==="auto" ? "Auto" : "Manual";
+    const det = !r ? "—" : [r.markedAtMs?SW.formatClockTime(new Date(r.markedAtMs)):"", r.distance!=null?r.distance+"m":"", r.accuracy!=null?"±"+r.accuracy+"m":""].filter(Boolean).join(" · ") || "—";
+    return `<tr><td class="mono">${ds}</td><td>${day}</td><td>${pill}</td><td>${meth}</td><td class="mono" style="font-size:12px;color:var(--muted);">${det}</td></tr>`;
+  }).join("");
+}
+
+/* Exports */
+$("#btnCalCsv").addEventListener("click", ()=>{
+  const td = SW.todayStr(), rows = [["Date","Day","Status","Method","Distance(m)","Accuracy(m)"]];
+  getActiveDateList().filter(ds=>ds<=td).forEach(ds => {
+    const r = recordsByDate[ds];
+    rows.push([ds, SW.DAYS[new Date(ds+"T00:00:00").getDay()], r?r.status:"closed", r?r.method:"", r?.distance??"", r?.accuracy??""]);
+  });
+  SW.downloadFile(rows.map(r=>r.map(SW.csvCell).join(",")).join("\n"), `my_attendance_${SW.todayStr()}.csv`, "text/csv");
+  SW.toast("CSV exported.","ok");
+});
+
+function exportMyPdf(){
+  if(!window.jspdf){ SW.toast("PDF engine still loading, retry in a moment.","warn"); return; }
+  const y=parseInt(ySel.value,10), m=parseInt(mSel.value,10), ms=getMonthStats(y,m), td=SW.todayStr();
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({ unit:"mm", format:"a4" });
+  const pw = pdf.internal.pageSize.getWidth();
+  pdf.setFillColor(15,23,42); pdf.rect(0,0,pw,28,"F");
+  pdf.setTextColor(255,255,255); pdf.setFont("helvetica","bold"); pdf.setFontSize(17);
+  pdf.text(config.instituteName||"Science World", 14, 13);
+  pdf.setFont("helvetica","normal"); pdf.setFontSize(10);
+  pdf.text("Student Attendance Statement", 14, 21);
+  pdf.text(`${SW.MONTHS[m]} ${y}`, pw-14, 21, { align:"right" });
+  pdf.setTextColor(15,23,42); pdf.setFont("helvetica","bold"); pdf.setFontSize(13);
+  pdf.text(student.name, 14, 40);
+  pdf.setFont("helvetica","normal"); pdf.setFontSize(10); pdf.setTextColor(100,116,139);
+  pdf.text(`${student.class}  ·  ${student.batch}`, 14, 46);
+  const cards=[["PRESENT",ms.p,[5,150,105]],["ABSENT",ms.a,[220,38,38]],["CLOSED",ms.c,[217,119,6]],["RATE",ms.pct+"%",[79,70,229]]];
+  const cw=(pw-28-12)/4;
+  cards.forEach(([l,v,c],i)=>{ const x=14+i*(cw+4); pdf.setDrawColor(...c); pdf.roundedRect(x,54,cw,20,2.5,2.5,"S"); pdf.setTextColor(...c); pdf.setFont("helvetica","bold"); pdf.setFontSize(14); pdf.text(String(v),x+cw/2,64,{align:"center"}); pdf.setTextColor(100,116,139); pdf.setFontSize(7.5); pdf.text(l,x+cw/2,70,{align:"center"}); });
+  const rows=[]; for(let d=1;d<=SW.daysInMonth(y,m);d++){ const ds=`${y}-${SW.pad(m+1)}-${SW.pad(d)}`; const st=ds>td?"Upcoming":statusMap[ds]==="present"?"Present":statusMap[ds]==="absent"?"Absent":"Closed"; rows.push([ds,SW.DAYS[new Date(ds+"T00:00:00").getDay()],st]); }
+  pdf.autoTable({ head:[["Date","Day","Status"]], body:rows, startY:82, theme:"grid", headStyles:{fillColor:[15,23,42],textColor:255}, styles:{fontSize:8.5,cellPadding:2.2} });
+  pdf.save(`${student.name.replace(/\s+/g,"_")}_${SW.MONTHS[m]}_${y}.pdf`);
+  SW.toast("PDF report downloaded.","ok");
+}
+$("#btnCalPdf").addEventListener("click", exportMyPdf);
+$("#ovDownloadPdf").addEventListener("click", exportMyPdf);
+
+/* ---------- ANALYTICS ---------- */
+function renderAnalyticsView(){ drawDowChart(); drawSplitChart(); renderSimulator(); }
+function drawDowChart(){
+  const canvas=$("#chartDow"); if(!canvas) return;
+  const { ctx, w, h } = SW.setupCanvas(canvas);
+  const dow = [1,2,3,4,5,6,0].map(i=>({ idx:i, lbl:SW.DAYS[i], p:0, t:0 }));
+  Object.entries(statusMap).forEach(([ds, st])=>{
+    const d = new Date(ds+"T00:00:00").getDay();
+    const b = dow.find(x=>x.idx===d); if(!b) return;
+    b.t++; if(st==="present") b.p++;
+  });
+  const pl=36,pr=14,pt=16,pb=30,cw=w-pl-pr,ch=h-pt-pb;
+  ctx.clearRect(0,0,w,h);
+  ctx.strokeStyle=SW.cssVar("--border"); ctx.fillStyle=SW.cssVar("--muted"); ctx.font="500 10.5px Inter,sans-serif"; ctx.textAlign="right"; ctx.textBaseline="middle";
+  [0,50,100].forEach(v=>{ const y=pt+ch-(v/100)*ch; ctx.beginPath(); ctx.moveTo(pl,y); ctx.lineTo(w-pr,y); ctx.stroke(); ctx.fillText(v+"%",pl-6,y); });
+  const bw=Math.min(40,(cw/dow.length)*0.56); ctx.textAlign="center";
+  dow.forEach((b,i)=>{
+    const pct=b.t?Math.round((b.p/b.t)*100):0;
+    const cx=pl+(cw/dow.length)*(i+0.5), bh=(pct/100)*ch;
+    ctx.fillStyle = b.t ? (pct>=75?SW.cssVar("--good"):SW.cssVar("--warn")) : SW.cssVar("--border");
+    ctx.beginPath(); ctx.roundRect(cx-bw/2, pt+ch-bh, bw, bh, [6,6,0,0]); ctx.fill();
+    ctx.fillStyle=SW.cssVar("--muted"); ctx.font="600 11px Inter,sans-serif"; ctx.textBaseline="top";
+    ctx.fillText(b.lbl, cx, pt+ch+9);
+  });
+}
+function drawSplitChart(){
+  const canvas=$("#chartStuSplit"); if(!canvas) return;
+  const { ctx, w, h } = SW.setupCanvas(canvas);
+  const { p, a, tot } = getAllStats();
+  const cx=Math.min(w*0.33,120), cy=h/2, r=Math.min(72,h/2-18), ir=r*0.6;
+  ctx.clearRect(0,0,w,h);
+  if(!tot){ ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fillStyle=SW.cssVar("--surface-3"); ctx.fill(); }
+  else {
+    let ang=-Math.PI/2;
+    [[p,SW.cssVar("--good")],[a,SW.cssVar("--bad")]].forEach(([v,c])=>{
+      if(!v) return; const s=(v/tot)*Math.PI*2;
+      ctx.beginPath(); ctx.moveTo(cx,cy); ctx.arc(cx,cy,r,ang,ang+s); ctx.closePath(); ctx.fillStyle=c; ctx.fill(); ang+=s;
+    });
+  }
+  ctx.beginPath(); ctx.arc(cx,cy,ir,0,Math.PI*2); ctx.fillStyle=SW.cssVar("--surface"); ctx.fill();
+  ctx.fillStyle=SW.cssVar("--ink"); ctx.textAlign="center"; ctx.textBaseline="middle";
+  ctx.font="800 18px Plus Jakarta Sans,sans-serif"; ctx.fillText(tot?Math.round((p/tot)*100)+"%":"0%", cx, cy-4);
+  ctx.fillStyle=SW.cssVar("--muted"); ctx.font="600 10px Inter,sans-serif"; ctx.fillText("OVERALL", cx, cy+13);
+  const lx=cx+r+26;
+  [["Present",p,SW.cssVar("--good")],["Absent",a,SW.cssVar("--bad")]].forEach(([l,v,c],i)=>{
+    const ly=cy-14+i*28;
+    ctx.fillStyle=c; ctx.beginPath(); ctx.roundRect(lx,ly-5,11,11,3); ctx.fill();
+    ctx.fillStyle=SW.cssVar("--ink"); ctx.textAlign="left"; ctx.font="600 12.5px Inter,sans-serif"; ctx.fillText(`${l}: ${v} days`, lx+18, ly);
+  });
+}
+function renderSimulator(){
+  const { p, tot, pct } = getAllStats();
+  const el = $("#simResult");
+  if(!tot){ el.textContent = "No attendance records yet."; return; }
+  if(pct >= simTarget){
+    const miss = Math.floor((p * 100 / simTarget) - tot);
+    el.innerHTML = `Your overall rate is <b style="color:var(--good-ink);">${pct}%</b> (${p}/${tot}). You can safely miss <b>${Math.max(0,miss)}</b> future session(s) and stay at or above <b>${simTarget}%</b>.`;
+  } else {
+    const need = Math.ceil(((simTarget * tot) - (100 * p)) / (100 - simTarget));
+    el.innerHTML = `Your overall rate is <b style="color:var(--bad-ink);">${pct}%</b> (${p}/${tot}). Attend the next <b>${Math.max(1,need)}</b> consecutive session(s) to reach <b>${simTarget}%</b>.`;
+  }
+}
+
+/* ---------- NOTICES ---------- */
+function renderNotices(){
+  const el = $("#noticesList");
+  if(!closures.length){ el.innerHTML = `<div class="empty">${SW.icon("calendar",26)}<div>No holidays or closures announced.</div></div>`; return; }
+  el.innerHTML = closures.map(c => `<div class="feed-item">
+    <div class="avatar warn">${SW.icon("lock",15)}</div>
+    <div class="feed-body"><div class="feed-title">${SW.esc(c.date)} — Institute Closed</div><div class="feed-sub">${SW.esc(c.reason || "Official holiday")}</div></div>
+    <span class="pill warn">Closed</span>
+  </div>`).join("");
+}
+
+/* ---------- BUILT-IN FAST GPS CHECK-IN ---------- */
+let gpsWatchIds = [], gpsBest = null, gpsPass = null;
+function isWindowOpen(){
+  const now = new Date().getHours()*60 + new Date().getMinutes();
+  return now >= SW.timeToMin(config.checkinStart||"07:00") && now < SW.timeToMin(config.checkinEnd||"10:00");
+}
+function stopGps(){ gpsWatchIds.forEach(id=>navigator.geolocation?.clearWatch(id)); gpsWatchIds=[]; }
+
+function openGpsView(){
+  const lim = config.geoRadius || 120;
+  $("#gpsLimit").textContent = lim + " m";
+  $("#gpsWindowInfo").textContent = `Check-in window: ${config.checkinStart||"07:00"} – ${config.checkinEnd||"10:00"}`;
+  $("#gpsMapLink").href = (config.geoLat!=null && config.geoLng!=null) ? `https://www.google.com/maps?q=${config.geoLat},${config.geoLng}` : "#";
+  $("#gpsFeedback").textContent = "";
+  $("#gpsReceipt").style.display = "none";
+
+  const td = SW.todayStr(), ex = recordsByDate[td], isClosed = closures.some(c=>c.date===td);
+  const stage = $("#gpsStage"), core = $("#gpsCore"), btn = $("#btnGpsMark"), pill = $("#gpsWindowPill");
+  stage.className = "gps-stage";
+
+  if(ex?.status === "present"){
+    stage.classList.add("done");
+    core.innerHTML = `<svg class="check-svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
+    $("#gpsHeading").textContent = "Attendance Marked";
+    $("#gpsSub").textContent = "You are marked present for today.";
+    pill.className = "pill good"; pill.innerHTML = `<span class="dot"></span>Verified`;
+    btn.disabled = true; btn.textContent = "Present for Today";
+    $("#gpsReceipt").style.display = "block";
+    $("#gpsReceiptBody").innerHTML = `Date: <b>${td}</b><br>Method: <b>${SW.esc(ex.method||"gps").toUpperCase()}</b>${ex.distance!=null?`<br>Distance: <b>${ex.distance} m</b>`:""}${ex.accuracy!=null?`<br>Accuracy: <b>±${ex.accuracy} m</b>`:""}`;
+    stopGps(); return;
+  }
+  if(isClosed){
+    stage.classList.add("closed");
+    core.innerHTML = SW.icon("lock",26);
+    $("#gpsHeading").textContent = "Institute Closed Today";
+    $("#gpsSub").textContent = "GPS check-in is disabled on holidays.";
+    pill.className = "pill warn"; pill.innerHTML = `<span class="dot"></span>Holiday`;
+    btn.disabled = true; btn.textContent = "Closed Today";
+    stopGps(); return;
+  }
+  const open = isWindowOpen();
+  core.innerHTML = SW.icon("mapPin",28);
+  $("#gpsHeading").textContent = "Verify Your Location";
+  $("#gpsSub").textContent = "Ensure GPS is enabled with high accuracy inside the institute radius.";
+  pill.className = "pill " + (open ? "good" : "bad");
+  pill.innerHTML = `<span class="dot${open?' pulse':''}"></span>${open?"Window Open":"Window Closed"}`;
+  btn.disabled = !open;
+  btn.innerHTML = `${SW.icon("mapPin",16)}<span>${open?"Mark Present Now":"Outside Check-In Window"}</span>`;
+
+  if(open && navigator.geolocation && config.geoLat!=null && !gpsWatchIds.length){
+    const onFix = p => {
+      const acc = Math.round(p.coords.accuracy || 0);
+      const d = Math.round(SW.distM(config.geoLat, config.geoLng, p.coords.latitude, p.coords.longitude));
+      const r = { acc, d, pass: (d - Math.min(acc,40) <= lim && acc <= 150) };
+      if(!gpsBest || r.acc <= gpsBest.acc) gpsBest = r;
+      if(r.pass) gpsPass = r;
+      $("#gpsAcc").textContent = `±${acc} m`;
+      $("#gpsDist").textContent = `${d} m`;
+    };
+    gpsWatchIds = [
+      navigator.geolocation.watchPosition(onFix, ()=>{}, { enableHighAccuracy:true, maximumAge:0, timeout:20000 }),
+      navigator.geolocation.watchPosition(onFix, ()=>{}, { enableHighAccuracy:false, maximumAge:12000, timeout:20000 })
+    ];
+  }
+}
+
+$("#btnGpsMark").addEventListener("click", async ()=>{
+  if(!isWindowOpen()){ SW.toast("Check-in window is closed.","err"); return; }
+  if(config.geoLat == null || config.geoLng == null){ SW.toast("Institute location not configured.","err"); return; }
+  const btn = $("#btnGpsMark"), fb = $("#gpsFeedback"), stage = $("#gpsStage");
+  btn.disabled = true; btn.innerHTML = `<span class="spinner"></span>Verifying GPS`;
+  stage.classList.add("fast"); fb.style.color = "var(--muted)"; fb.textContent = "Locking coordinates...";
+
+  const lim = config.geoRadius || 120;
+  const resolveFix = () => new Promise(res => {
+    if(gpsPass) return res({ ok:true, fix:gpsPass });
+    navigator.geolocation.getCurrentPosition(p => {
+      const acc = Math.round(p.coords.accuracy || 0);
+      const d = Math.round(SW.distM(config.geoLat, config.geoLng, p.coords.latitude, p.coords.longitude));
+      const r = { acc, d, pass: (d - Math.min(acc,40) <= lim && acc <= 150) };
+      $("#gpsAcc").textContent = `±${acc} m`; $("#gpsDist").textContent = `${d} m`;
+      res(r.pass ? { ok:true, fix:r } : { ok:false, fix:r });
+    }, err => res({ ok:false, err }), { enableHighAccuracy:true, timeout:14000, maximumAge:4000 });
+  });
+
+  const td = SW.todayStr();
+  const [clSnap, res] = await Promise.all([
+    getDoc(doc(db,"closures",td)).catch(()=>null),
+    resolveFix()
+  ]);
+  stage.classList.remove("fast");
+
+  if(clSnap?.exists() && clSnap.data().closed){
+    fb.style.color="var(--bad-ink)"; fb.textContent="Institute is closed today.";
+    btn.disabled=false; btn.textContent="Mark Present Now"; return;
+  }
+  if(!res.ok){
+    fb.style.color="var(--bad-ink)";
+    if(res.err?.code === 1) fb.textContent = "Location permission required. Please allow GPS access.";
+    else if(res.fix && res.fix.acc > 150) fb.textContent = `Weak GPS signal (±${res.fix.acc}m). Move near a window or open area.`;
+    else if(res.fix) fb.textContent = `You are ~${res.fix.d}m away (limit: ${lim}m).`;
+    else fb.textContent = "Could not obtain GPS fix. Enable high-accuracy location.";
+    btn.disabled=false; btn.textContent="Try Again"; return;
+  }
+
+  const { acc, d } = res.fix;
+  await setDoc(doc(db,"attendance", `${td}_${studentId}`), {
+    studentId, date:td, status:"present", markedAt:serverTimestamp(), method:"gps", distance:d, accuracy:acc
+  });
+  statusMap[td] = "present";
+  recordsByDate[td] = { status:"present", method:"gps", distance:d, accuracy:acc, markedAtMs:Date.now() };
+  SW.cacheSet("sw_att_cache_"+studentId, statusMap);
+  SW.cacheSet("sw_att_full_"+studentId, recordsByDate);
+  stopGps(); gpsPass = null;
+  paintHeader();
+  openGpsView();
+  SW.toast("Attendance marked successfully.","ok");
+});
+
+/* ---------- SUPPORT CHAT ---------- */
+async function openChat(){
+  $("#navChatBadge").style.display = "none";
+  await setDoc(doc(db,"chats",studentId), { studentId, studentName:student.name, unreadByStudent:false }, { merge:true });
+  if(unsubChat) return;
+  unsubChat = onSnapshot(query(collection(db,"chats",studentId,"messages"), orderBy("timestamp","asc")), snap => {
+    const w = $("#stuChatMsgs");
+    w.innerHTML = snap.empty ? `<div class="empty">${SW.icon("message",26)}<div>Send a message to start a conversation with Admin.</div></div>` : snap.docs.map(d=>{
+      const v=d.data(), t=v.timestamp?.toDate?v.timestamp.toDate():new Date();
+      return `<div class="bubble ${v.sender==="student"?"mine":"theirs"}">${SW.esc(v.text)}<span class="ts">${SW.formatClockTime(t)}</span></div>`;
+    }).join("");
+    w.scrollTop = w.scrollHeight;
+  });
+}
+$$(".qr-chip").forEach(ch => ch.addEventListener("click", ()=>{ $("#stuChatInput").value = ch.textContent; sendChat(); }));
+$("#stuChatSend").addEventListener("click", sendChat);
+$("#stuChatInput").addEventListener("keydown", e=>{ if(e.key==="Enter") sendChat(); });
+async function sendChat(){
+  const inp=$("#stuChatInput"), text=inp.value.trim(); if(!text) return; inp.value="";
+  await addDoc(collection(db,"chats",studentId,"messages"), { sender:"student", text, timestamp:serverTimestamp() });
+  await setDoc(doc(db,"chats",studentId), {
+    studentId, studentName:student.name, lastMessage:text, lastMessageTime:serverTimestamp(), unreadByAdmin:true, unreadByStudent:false
+  }, { merge:true });
+}
+
+/* ---------- PROFILE ---------- */
+function renderProfile(){
+  $("#profAvatar").textContent = SW.initials(student.name);
+  $("#profName").textContent = student.name || "—";
+  $("#profMeta").innerHTML = `<span class="pill">${SW.esc(student.class)}</span>${SW.batchPill(student.batch)}`;
+  const all = getAllStats();
+  $("#profDetails").innerHTML = [
+    ["Student ID", studentId],
+    ["Class", student.class || "—"],
+    ["Batch", student.batch || "—"],
+    ["Phone", student.phone || "Not provided"],
+    ["Overall Attendance", `${all.pct}% (${all.p} / ${all.tot} days)`]
+  ].map(([k,v])=>`<div class="row-between" style="font-size:13.5px;"><span style="color:var(--muted);">${k}</span><span class="mono" style="font-weight:600;">${SW.esc(v)}</span></div>`).join("");
+}
+</script>
+</body>
+</html>
