@@ -63,9 +63,7 @@
   padding:18px 20px;margin-bottom:12px;box-shadow:var(--shadow-xs);
   transition:border-color .16s ease, transform .16s var(--ease), box-shadow .16s ease;
 }
-.role-card:hover{
-  border-color:var(--primary);transform:translateY(-2px);box-shadow:var(--shadow);
-}
+.role-card:hover{border-color:var(--primary);transform:translateY(-2px);box-shadow:var(--shadow);}
 .role-card:active{transform:translateY(0) scale(.99);}
 .role-ic{
   width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none;
@@ -233,14 +231,17 @@
 </div>
 
 <script src="core.js"></script>
-<!-- CLASSIC SCRIPT: Always runs INSTANTLY even if Firebase CDN is slow/offline -->
+<!-- CLASSIC SCRIPT: Auto-login + Instant UI boot -->
 <script>
 (function(){
-  const $ = s => document.querySelector(s);
-  const SW = window.SW;
+  /* Auto-login: Admin & Student ko bar-bar login nahi karna padega */
+  if(localStorage.getItem("sw_admin") === "1"){ location.replace("admin.html"); return; }
+  if(localStorage.getItem("sw_student_id")){ location.replace("attendance.html"); return; }
 
-  /* Inline fallback icons if core.js wasn't loaded */
-  const FALLBACK_ICONS = {
+  var $ = function(s){ return document.querySelector(s); };
+  var SW = window.SW;
+
+  var FALLBACK_ICONS = {
     graduation:'<path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/>',
     shield:'<path d="M12 2l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V5l7-3z"/><path d="M9 12l2 2 4-4"/>',
     arrowRight:'<path d="M5 12h14M13 6l6 6-6 6"/>',
@@ -252,32 +253,29 @@
   function localIcon(name, sz){
     return '<span class="ico"><svg width="'+sz+'" height="'+sz+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">'+(FALLBACK_ICONS[name]||'')+'</svg></span>';
   }
-
   function hydrateFallback(){
-    document.querySelectorAll("[data-icon]").forEach(el=>{
+    document.querySelectorAll("[data-icon]").forEach(function(el){
       if(!el.innerHTML.trim()){
         el.innerHTML = '<svg width="'+(el.getAttribute("data-size")||16)+'" height="'+(el.getAttribute("data-size")||16)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">'+(FALLBACK_ICONS[el.getAttribute("data-icon")]||'')+'</svg>';
         el.classList.add("ico");
       }
     });
   }
-
   function localApplyTheme(t){
     document.documentElement.setAttribute("data-theme", t);
     try{ localStorage.setItem("sw_theme", JSON.stringify(t)); }catch(e){}
-    document.querySelectorAll("[data-theme-label]").forEach(el => el.textContent = t==="dark" ? "Light Mode" : "Dark Mode");
-    document.querySelectorAll("[data-theme-icon]").forEach(el => el.innerHTML = localIcon(t==="dark" ? "sun" : "moon", 14));
+    document.querySelectorAll("[data-theme-label]").forEach(function(el){ el.textContent = t==="dark" ? "Light Mode" : "Dark Mode"; });
+    document.querySelectorAll("[data-theme-icon]").forEach(function(el){ el.innerHTML = localIcon(t==="dark" ? "sun" : "moon", 14); });
   }
-
   function startLocalClock(){
-    const el = $("#portalClock"); if(!el) return;
-    const DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
-    const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-    const pad = n => n<10?"0"+n:""+n;
-    const tick = ()=>{
-      const d = new Date();
+    var el = $("#portalClock"); if(!el) return;
+    var DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+    var MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    var pad = function(n){ return n<10?"0"+n:""+n; };
+    function tick(){
+      var d = new Date();
       el.textContent = DAYS[d.getDay()]+"  "+pad(d.getDate())+" "+MON[d.getMonth()]+"  "+pad(d.getHours())+":"+pad(d.getMinutes());
-    };
+    }
     tick(); setInterval(tick, 30000);
   }
 
@@ -285,64 +283,63 @@
     config: { instituteName:"Science World", logoUrl:"logo.png" },
     configExists: false,
     configLoaded: false,
-    showStep(id){
-      document.querySelectorAll(".step").forEach(s => s.classList.toggle("active", s.id === id));
+    showStep: function(id){
+      document.querySelectorAll(".step").forEach(function(s){ s.classList.toggle("active", s.id === id); });
     }
   };
 
   if(SW){
-    SW.initTheme();
+    if(!localStorage.getItem("sw_theme")) SW.applyTheme("light");
+    else SW.initTheme();
     SW.hydrateIcons();
     SW.wireLogoFallbacks();
     SW.startClock($("#portalClock"));
-    const cached = SW.cacheGet("sw_config_cache");
+    var cached = SW.cacheGet("sw_config_cache");
     if(cached && cached.config){
       window.SW_PORTAL.config = cached.config;
       window.SW_PORTAL.configExists = !!cached.configExists;
       SW.applyBranding(cached.config);
     }
   } else {
-    let savedTheme = "light";
+    var savedTheme = "light";
     try{ savedTheme = JSON.parse(localStorage.getItem("sw_theme") || '"light"'); }catch(e){}
     localApplyTheme(savedTheme);
     hydrateFallback();
     startLocalClock();
-    const pill = $("#connPill");
+    var pill = $("#connPill");
     pill.className = "pill bad";
     pill.innerHTML = '<span class="dot"></span>core.js missing';
     $("#diagMsg").textContent = "core.js is not found in this folder. Place core.js next to index.html and reload.";
   }
 
-  /* Bind UI buttons immediately — NEVER wait on Firebase */
-  $("#btnTheme").addEventListener("click", ()=>{
+  $("#btnTheme").addEventListener("click", function(){
     if(SW) SW.toggleTheme();
     else localApplyTheme(document.documentElement.getAttribute("data-theme")==="dark" ? "light" : "dark");
   });
 
-  $("#btnChooseStudent").addEventListener("click", ()=>{
-    if(localStorage.getItem("sw_student_id")){ location.href = "student.html"; return; }
+  $("#btnChooseStudent").addEventListener("click", function(){
+    if(localStorage.getItem("sw_student_id")){ location.href = "attendance.html"; return; }
     window.SW_PORTAL.showStep("step-student");
-    setTimeout(()=> $("#stuNameInput").focus(), 40);
+    setTimeout(function(){ $("#stuNameInput").focus(); }, 40);
   });
 
-  $("#btnChooseAdmin").addEventListener("click", ()=>{
+  $("#btnChooseAdmin").addEventListener("click", function(){
     if(localStorage.getItem("sw_admin")==="1" && window.SW_PORTAL.configExists){ location.href = "admin.html"; return; }
-    const goSetup = window.SW_PORTAL.configLoaded && !window.SW_PORTAL.configExists;
+    var goSetup = window.SW_PORTAL.configLoaded && !window.SW_PORTAL.configExists;
     window.SW_PORTAL.showStep(goSetup ? "step-setup" : "step-admin");
-    setTimeout(()=> (goSetup ? $("#setupName") : $("#adminPassInput")).focus(), 40);
+    setTimeout(function(){ (goSetup ? $("#setupName") : $("#adminPassInput")).focus(); }, 40);
   });
 
-  $("#backFromStudent").addEventListener("click", ()=> window.SW_PORTAL.showStep("step-choice"));
-  $("#backFromAdmin").addEventListener("click", ()=> window.SW_PORTAL.showStep("step-choice"));
-  $("#backFromSetup").addEventListener("click", ()=> window.SW_PORTAL.showStep("step-choice"));
+  $("#backFromStudent").addEventListener("click", function(){ window.SW_PORTAL.showStep("step-choice"); });
+  $("#backFromAdmin").addEventListener("click", function(){ window.SW_PORTAL.showStep("step-choice"); });
+  $("#backFromSetup").addEventListener("click", function(){ window.SW_PORTAL.showStep("step-choice"); });
 
-  /* Detect if Firebase module failed to boot after 4s */
-  setTimeout(()=>{
+  setTimeout(function(){
     if(!window.__swModuleReady && SW){
-      const pill = $("#connPill");
+      var pill = $("#connPill");
       pill.className = "pill warn";
       pill.innerHTML = '<span class="dot"></span>Cloud blocked';
-      $("#diagMsg").textContent = "Firebase script did not load. Check your internet connection or open via Live Server / hosting (not restricted preview).";
+      $("#diagMsg").textContent = "Firebase script did not load. Check your internet connection or open via hosting / Live Server.";
     }
   }, 4500);
 })();
@@ -397,7 +394,7 @@ ensureConfig().catch(e => {
   $("#diagMsg").textContent = "Could not reach Firestore: " + (e.message || "Check internet");
 });
 
-/* Student Login */
+/* Student Login -> attendance.html */
 $("#btnStudentSubmit").addEventListener("click", studentLogin);
 $("#stuNameInput").addEventListener("keydown", e => { if(e.key === "Enter") studentLogin(); });
 
@@ -432,10 +429,10 @@ async function studentLogin(){
 function enterStudent(s){
   localStorage.setItem("sw_student_id", s.id);
   SW.cacheSet("sw_student_cache_"+s.id, s);
-  location.href = "student.html";
+  location.href = "attendance.html";
 }
 
-/* Admin Login */
+/* Admin Login -> admin.html */
 $("#btnAdminSubmit").addEventListener("click", adminLogin);
 $("#adminPassInput").addEventListener("keydown", e => { if(e.key === "Enter") adminLogin(); });
 
@@ -476,7 +473,7 @@ $("#btnSetupSubmit").addEventListener("click", async ()=>{
     const data = {
       instituteName: nm, logoUrl: "logo.png",
       adminPasswordHash: await SW.sha256Hex(p1),
-      defaultYear: new Date().getFullYear(), defaultHistoryDays: 30,
+      defaultYear: 2027, visibleFromYear: 2027, defaultHistoryDays: 30,
       geoRadius: 120, checkinStart: "07:00", checkinEnd: "10:00"
     };
     await setDoc(doc(db,"config","settings"), data);
