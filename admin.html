@@ -1,0 +1,1403 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>Science World — Admin Command Center</title>
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com">
+<link rel="preconnect" href="https://www.gstatic.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body>
+
+<div id="toastWrap" class="toast-wrap"></div>
+
+<div class="shell">
+  <div class="sb-backdrop" id="sbBackdrop"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-head">
+      <img class="brand-logo sw-logo" src="logo.png" alt="logo">
+      <div class="logo-fallback">SW</div>
+      <div class="sb-brand">
+        <div class="nm sw-title">Science World</div>
+        <div class="sub">Admin Console</div>
+      </div>
+    </div>
+    <nav class="sb-nav" id="sbNav">
+      <div class="sb-group">Workspace</div>
+      <button class="nav-item active" data-view="overview" type="button"><span data-icon="grid" data-size="16"></span>Overview</button>
+      <button class="nav-item" data-view="attendance" type="button"><span data-icon="checkSquare" data-size="16"></span>Attendance<span class="ni-badge neutral" id="navAttBadge">—</span></button>
+      <button class="nav-item" data-view="students" type="button"><span data-icon="users" data-size="16"></span>Students<span class="ni-badge neutral" id="navStuBadge">0</span></button>
+      <div class="sb-group">Insights</div>
+      <button class="nav-item" data-view="sheet" type="button"><span data-icon="table" data-size="16"></span>Monthly Sheet</button>
+      <button class="nav-item" data-view="analytics" type="button"><span data-icon="barChart" data-size="16"></span>Analytics &amp; PDF</button>
+      <div class="sb-group">Communication</div>
+      <button class="nav-item" data-view="chats" type="button"><span data-icon="message" data-size="16"></span>Support Chat<span class="ni-badge" id="navUnreadBadge" style="display:none;">0</span></button>
+      <div class="sb-group">System</div>
+      <button class="nav-item" data-view="settings" type="button"><span data-icon="settings" data-size="16"></span>Settings</button>
+    </nav>
+    <div class="sb-foot">
+      <button class="btn sm secondary full" id="btnToggleTheme" type="button">
+        <span data-theme-icon data-size="14"></span><span data-theme-label>Dark Mode</span>
+      </button>
+      <button class="btn sm ghost full" id="btnAdminLogout" type="button" style="justify-content:center;">
+        <span data-icon="logout" data-size="15"></span>Sign Out
+      </button>
+    </div>
+  </aside>
+
+  <div class="shell-main">
+    <header class="topbar">
+      <button class="icon-btn tb-menu-btn" id="btnOpenMenu" type="button"><span data-icon="menu" data-size="18"></span></button>
+      <div class="tb-title-wrap">
+        <div class="tb-title" id="tbTitle">Overview</div>
+        <div class="tb-sub" id="tbSub">Real-time attendance snapshot</div>
+      </div>
+      <div class="spacer"></div>
+      <button class="tb-cmd" id="btnOpenCmd" type="button">
+        <span data-icon="search" data-size="14"></span>
+        <span class="txt">Search students or commands...</span>
+        <span class="kbd">Ctrl+K</span>
+      </button>
+      <div class="tb-clock" id="tbClock">—</div>
+      <span class="pill" id="tbStatusPill"><span class="dot"></span>Open</span>
+      <button class="icon-btn" id="btnRefreshAll" type="button" title="Refresh data"><span data-icon="refresh" data-size="15"></span></button>
+    </header>
+
+    <main class="content">
+      <!-- ===== OVERVIEW ===== -->
+      <div class="view active" id="view-overview">
+        <div class="kpi-grid stagger">
+          <div class="kpi">
+            <div class="kpi-top"><span class="kpi-label">Active Students</span><span class="kpi-ic"><span data-icon="users" data-size="16"></span></span></div>
+            <div class="kpi-val" id="ovTotalStu">—</div>
+            <div class="kpi-foot" id="ovStuFoot">—</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-top"><span class="kpi-label">Present Today</span><span class="kpi-ic good"><span data-icon="checkCircle" data-size="16"></span></span></div>
+            <div class="kpi-val" style="color:var(--good-ink);" id="ovPresent">—</div>
+            <div class="kpi-foot" id="ovPresentFoot">—</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-top"><span class="kpi-label">Absent Today</span><span class="kpi-ic bad"><span data-icon="alert" data-size="16"></span></span></div>
+            <div class="kpi-val" style="color:var(--bad-ink);" id="ovAbsent">—</div>
+            <div class="kpi-foot" id="ovAbsentFoot">—</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-top"><span class="kpi-label">Attendance Rate</span><span class="kpi-ic info"><span data-icon="trendingUp" data-size="16"></span></span></div>
+            <div class="kpi-val" id="ovRate">—</div>
+            <div class="kpi-foot" id="ovRateFoot">—</div>
+          </div>
+        </div>
+
+        <div class="row" style="margin-bottom:16px;">
+          <button class="btn" id="ovQaAtt" type="button"><span data-icon="checkSquare" data-size="15"></span>Take Attendance</button>
+          <button class="btn secondary" id="ovQaAdd" type="button"><span data-icon="userPlus" data-size="15"></span>Register Student</button>
+          <button class="btn secondary" id="ovQaImport" type="button"><span data-icon="upload" data-size="15"></span>Bulk Import</button>
+          <button class="btn secondary" id="ovQaSheet" type="button"><span data-icon="table" data-size="15"></span>Monthly Sheet</button>
+          <button class="btn warn" id="ovQaHoliday" type="button"><span data-icon="lock" data-size="15"></span>Toggle Holiday</button>
+        </div>
+
+        <div class="grid-2" style="grid-template-columns:1.6fr 1fr;margin-bottom:16px;">
+          <div class="card">
+            <div class="card-head">
+              <div><div class="card-title">14-Day Attendance Trend</div><div class="card-sub">Daily attendance percentage across active students</div></div>
+              <span class="pill primary" id="ovAvg14">Avg: —</span>
+            </div>
+            <div class="chart-box"><canvas id="chartTrend"></canvas><div class="chart-tip" id="tipTrend"></div></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div><div class="card-title">Batch Breakdown (Today)</div><div class="card-sub">Present vs active total per batch</div></div></div>
+            <div id="ovBatchBars"></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <div><div class="card-title">Today Check-In Feed</div><div class="card-sub">Latest GPS, manual &amp; auto marks</div></div>
+              <span class="pill info" id="ovGpsCount">0 GPS</span>
+            </div>
+            <div id="ovFeed"></div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <div><div class="card-title">Low Attendance Alerts</div><div class="card-sub">Students below 75% this month</div></div>
+              <span class="pill bad" id="ovAlertCount">0</span>
+            </div>
+            <div id="ovAlerts"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== ATTENDANCE REGISTER ===== -->
+      <div class="view" id="view-attendance">
+        <div class="toolbar">
+          <div class="f-item"><input type="date" id="attDate" class="input"></div>
+          <div class="f-item"><select id="attClass" class="input"><option value="">All Classes</option><option value="11th">11th</option><option value="12th">12th</option></select></div>
+          <div class="f-item"><select id="attBatch" class="input"><option value="">All Batches</option><option value="JEE NEET">JEE NEET</option><option value="12th A">12th A</option><option value="12th B">12th B</option><option value="Admin">Admin</option></select></div>
+          <div class="f-item"><select id="attStatusFilter" class="input"><option value="">All Status</option><option value="present">Present</option><option value="absent">Absent</option><option value="unmarked">Unmarked</option></select></div>
+          <div class="f-grow"><input id="attSearch" class="input" placeholder="Search student name..."></div>
+          <button class="btn secondary sm" id="btnAttExportCsv" type="button"><span data-icon="download" data-size="14"></span>CSV</button>
+          <button class="btn warn sm" id="btnToggleHoliday" type="button"><span data-icon="lock" data-size="14"></span>Holiday</button>
+        </div>
+
+        <div id="attNotice"></div>
+
+        <div class="summary-bar">
+          <div class="row" style="gap:8px;">
+            <span class="pill">Showing <strong id="attShowCnt">0</strong></span>
+            <span class="pill good">Present: <strong id="attPCnt">0</strong></span>
+            <span class="pill bad">Absent: <strong id="attACnt">0</strong></span>
+            <span class="pill warn">Unmarked: <strong id="attUCnt">0</strong></span>
+          </div>
+          <div class="row" style="gap:6px;">
+            <button class="btn xs good" id="btnMarkAllP" type="button">All Present</button>
+            <button class="btn xs danger" id="btnMarkAllA" type="button">All Absent</button>
+            <button class="btn xs secondary" id="btnAutoAbsentNow" type="button">Auto-Absent</button>
+            <button class="btn sm" id="btnSaveAtt" type="button">Save Changes <span class="kbd" style="background:rgba(255,255,255,.2);border-color:transparent;color:#fff;">Ctrl+S</span></button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="tbl">
+            <thead>
+              <tr><th style="width:44px;">#</th><th>Student</th><th>Class</th><th>Batch</th><th>Method / Telemetry</th><th style="text-align:right;">Status</th></tr>
+            </thead>
+            <tbody id="attBody"></tbody>
+          </table>
+        </div>
+        <div id="attEmpty" class="empty" style="display:none;"><span data-icon="users" data-size="28"></span><div>No students match current filters.</div></div>
+
+        <div class="unsaved-bar" id="unsavedBar">
+          <span style="font-size:13px;font-weight:600;">Unsaved changes (<span id="unsavedCnt">0</span>)</span>
+          <div class="row" style="gap:8px;">
+            <button class="btn sm secondary" id="btnDiscardAtt" type="button">Discard</button>
+            <button class="btn sm good" id="btnSaveAtt2" type="button">Save Now</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== STUDENTS ===== -->
+      <div class="view" id="view-students">
+        <div class="toolbar">
+          <div class="f-grow"><input id="stuDirSearch" class="input" placeholder="Search name or phone..."></div>
+          <div class="f-item"><select id="stuDirClass" class="input"><option value="">All Classes</option><option value="11th">11th</option><option value="12th">12th</option></select></div>
+          <div class="f-item"><select id="stuDirBatch" class="input"><option value="">All Batches</option><option value="JEE NEET">JEE NEET</option><option value="12th A">12th A</option><option value="12th B">12th B</option><option value="Admin">Admin</option></select></div>
+          <div class="f-item"><select id="stuDirState" class="input"><option value="active">Active Only</option><option value="inactive">Inactive Only</option><option value="all">All</option></select></div>
+          <button class="btn secondary sm" id="btnStuExportCsv" type="button"><span data-icon="download" data-size="14"></span>CSV</button>
+          <button class="btn secondary sm" id="btnOpenImport" type="button"><span data-icon="upload" data-size="14"></span>Bulk Import</button>
+          <button class="btn sm" id="btnOpenAddStu" type="button"><span data-icon="plus" data-size="14"></span>Add Student</button>
+        </div>
+
+        <div id="stuBulkBar" class="summary-bar" style="display:none;background:var(--primary-soft);border-color:var(--primary);">
+          <strong style="color:var(--primary);font-size:13px;"><span id="bulkSelCnt">0</span> selected</strong>
+          <div class="row" style="gap:6px;">
+            <select id="bulkBatchSel" class="input" style="width:130px;padding:5px 8px;font-size:12px;">
+              <option value="JEE NEET">JEE NEET</option><option value="12th A">12th A</option><option value="12th B">12th B</option><option value="Admin">Admin</option>
+            </select>
+            <button class="btn xs soft" id="btnBulkMove" type="button">Move Batch</button>
+            <button class="btn xs secondary" id="btnBulkToggle" type="button">Toggle Active</button>
+            <button class="btn xs danger" id="btnBulkDelete" type="button">Delete</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th style="width:36px;"><input type="checkbox" class="chk" id="stuChkAll"></th>
+                <th class="sortable" data-sort="name">Student</th>
+                <th class="sortable" data-sort="class">Class</th>
+                <th class="sortable" data-sort="batch">Batch</th>
+                <th>Phone</th>
+                <th class="sortable" data-sort="pct">This Month</th>
+                <th>Status</th>
+                <th style="text-align:right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="stuDirBody"></tbody>
+          </table>
+        </div>
+        <div id="stuDirEmpty" class="empty" style="display:none;"><span data-icon="users" data-size="28"></span><div>No students found.</div></div>
+      </div>
+
+      <!-- ===== MONTHLY MATRIX SHEET ===== -->
+      <div class="view" id="view-sheet">
+        <div class="toolbar">
+          <div class="f-item"><select id="sheetMonth" class="input"></select></div>
+          <div class="f-item"><select id="sheetYear" class="input"></select></div>
+          <div class="f-item"><select id="sheetClass" class="input"><option value="">All Classes</option><option value="11th">11th</option><option value="12th">12th</option></select></div>
+          <div class="f-item"><select id="sheetBatch" class="input"><option value="">All Batches</option><option value="JEE NEET">JEE NEET</option><option value="12th A">12th A</option><option value="12th B">12th B</option><option value="Admin">Admin</option></select></div>
+          <div class="spacer"></div>
+          <button class="btn secondary sm" id="btnSheetLoad" type="button"><span data-icon="refresh" data-size="14"></span>Load Sheet</button>
+          <button class="btn secondary sm" id="btnSheetCsv" type="button"><span data-icon="download" data-size="14"></span>CSV</button>
+          <button class="btn sm" id="btnSheetPdf" type="button"><span data-icon="fileText" data-size="14"></span>Landscape PDF</button>
+        </div>
+        <div class="matrix-wrap"><table class="matrix" id="matrixTable"></table></div>
+        <div class="cal-legend">
+          <span><i class="dot" style="color:var(--good);"></i>P = Present</span>
+          <span><i class="dot" style="color:var(--bad);"></i>A = Absent</span>
+          <span><i class="dot" style="color:var(--warn);"></i>C = Closed / Unrecorded</span>
+          <span style="margin-left:auto;">Click any student name to inspect profile</span>
+        </div>
+      </div>
+
+      <!-- ===== ANALYTICS & STUDENT PDF ===== -->
+      <div class="view" id="view-analytics">
+        <div class="toolbar">
+          <div class="f-item"><select id="anMonth" class="input"></select></div>
+          <div class="f-item"><select id="anYear" class="input"></select></div>
+          <button class="btn secondary sm" id="btnAnRefresh" type="button"><span data-icon="refresh" data-size="14"></span>Compute Analytics</button>
+        </div>
+        <div class="grid-2" style="margin-bottom:16px;">
+          <div class="card">
+            <div class="card-head"><div><div class="card-title">Batch Performance Comparison</div><div class="card-sub">Monthly attendance % by batch</div></div></div>
+            <div class="chart-box"><canvas id="chartBatch"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div><div class="card-title">Check-In Method Distribution</div><div class="card-sub">GPS vs Manual vs Auto-Absent</div></div></div>
+            <div class="chart-box"><canvas id="chartMethod"></canvas></div>
+          </div>
+        </div>
+        <div class="grid-2" style="margin-bottom:16px;">
+          <div class="card">
+            <div class="card-head"><div class="card-title"><span data-icon="award" data-size="16"></span>Top Regular Students</div><span class="pill good">Highest %</span></div>
+            <div id="anTopList"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div class="card-title"><span data-icon="alert" data-size="16"></span>Needs Attention (&lt;75%)</div><span class="pill bad" id="anRiskCnt">0</span></div>
+            <div id="anRiskList"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><div class="card-title">Individual Student History &amp; PDF Report</div><div class="card-sub">Inspect monthly calendar and export branded PDF</div></div></div>
+          <div class="row" style="margin-bottom:14px;">
+            <input id="histStuInput" class="input" list="histStuList" placeholder="Type student name..." style="flex:2;min-width:220px;">
+            <datalist id="histStuList"></datalist>
+            <button class="btn" id="btnHistView" type="button">View Calendar</button>
+            <button class="btn secondary" id="btnHistPdf" type="button"><span data-icon="download" data-size="14"></span>PDF Report</button>
+          </div>
+          <div id="histResult" style="display:none;">
+            <div class="kpi-grid" style="margin-bottom:14px;">
+              <div class="kpi"><div class="kpi-label">Present</div><div class="kpi-val" style="color:var(--good-ink);" id="histP">0</div></div>
+              <div class="kpi"><div class="kpi-label">Absent</div><div class="kpi-val" style="color:var(--bad-ink);" id="histA">0</div></div>
+              <div class="kpi"><div class="kpi-label">Closed</div><div class="kpi-val" style="color:var(--warn-ink);" id="histC">0</div></div>
+              <div class="kpi"><div class="kpi-label">Attendance %</div><div class="kpi-val" id="histPct">0%</div></div>
+            </div>
+            <div id="histCalWrap"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== SUPPORT CHAT ===== -->
+      <div class="view" id="view-chats">
+        <div class="chat-shell">
+          <div class="chat-side">
+            <div class="chat-side-head">
+              <input id="chatSearch" class="input" placeholder="Search conversations...">
+              <div class="seg" id="chatFilterSeg" style="width:100%;">
+                <button class="active" data-cf="all" type="button" style="flex:1;">All</button>
+                <button data-cf="unread" type="button" style="flex:1;">Unread</button>
+              </div>
+            </div>
+            <div class="chat-list" id="chatList"></div>
+          </div>
+          <div class="chat-main">
+            <div class="chat-main-head">
+              <div><strong id="chatActiveName" style="font-size:14.5px;">Select a conversation</strong><div id="chatActiveMeta" style="font-size:11.5px;color:var(--muted);">Real-time student support</div></div>
+              <button class="btn xs secondary" id="btnChatViewProfile" type="button" style="display:none;">View Profile</button>
+            </div>
+            <div class="chat-msgs" id="adminChatMsgs"><div class="empty"><span data-icon="message" data-size="28"></span><div>Select a student thread from the left panel.</div></div></div>
+            <div class="quick-replies" id="quickReplies" style="display:none;">
+              <button class="qr-chip" type="button">Attendance update kar di gayi hai.</button>
+              <button class="qr-chip" type="button">Kal institute band (Holiday) hai.</button>
+              <button class="qr-chip" type="button">GPS high-accuracy ON karke dobara try karein.</button>
+              <button class="qr-chip" type="button">Class ke baad admin office me milein.</button>
+            </div>
+            <div class="chat-compose" id="chatCompose" style="display:none;">
+              <input class="input" id="adminChatInput" placeholder="Write reply... (Enter to send)">
+              <button class="btn" id="adminChatSend" type="button"><span data-icon="send" data-size="14"></span>Send</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== SETTINGS ===== -->
+      <div class="view" id="view-settings">
+        <div class="grid-2" style="margin-bottom:16px;">
+          <div class="card">
+            <div class="card-head"><div><div class="card-title">Branding &amp; Institute Info</div><div class="card-sub">Applies across Admin and Student portals</div></div></div>
+            <div class="field"><label>Institute Name</label><input id="setName" class="input"></div>
+            <div class="field"><label>Address</label><input id="setAddress" class="input" placeholder="e.g. Atardah, Muzaffarpur"></div>
+            <div class="field">
+              <label>Logo (auto-compressed drag &amp; drop)</label>
+              <div class="dropzone" id="setLogoDrop">
+                <img id="setLogoPreview" class="dz-img sw-logo" src="logo.png" alt="">
+                <div><strong style="font-size:13px;">Drop logo or click to browse</strong><div style="font-size:11.5px;color:var(--muted);">Resized to crisp 256x256 PNG</div></div>
+                <input type="file" id="setLogoFile" accept="image/*" hidden>
+              </div>
+              <input id="setLogoUrl" class="input" style="margin-top:8px;" placeholder="or logo.png / URL">
+            </div>
+            <div class="grid-2">
+              <div class="field"><label>Default Year</label><input id="setDefaultYear" type="number" class="input"></div>
+              <div class="field"><label>Default Days</label><input id="setDefaultDays" type="number" class="input"></div>
+            </div>
+            <button class="btn" id="btnSaveBranding" type="button" style="margin-top:12px;">Save Branding</button>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><div><div class="card-title"><span data-icon="mapPin" data-size="16"></span>GPS Geofence &amp; Window</div><div class="card-sub">Center coordinates for self check-in</div></div></div>
+            <div class="row" style="margin-bottom:10px;">
+              <button class="btn secondary" id="btnCaptureGeo" type="button"><span data-icon="mapPin" data-size="14"></span>Capture Current Location</button>
+              <a class="btn ghost sm" id="setGeoMapLink" href="#" target="_blank" rel="noopener" style="display:none;">Open Map<span data-icon="external" data-size="12"></span></a>
+            </div>
+            <div id="geoCapMsg" style="font-size:12px;color:var(--muted);margin-bottom:12px;"></div>
+            <div class="grid-2">
+              <div class="field"><label>Latitude</label><input id="setGeoLat" class="input mono" readonly placeholder="Auto-filled"></div>
+              <div class="field"><label>Longitude</label><input id="setGeoLng" class="input mono" readonly placeholder="Auto-filled"></div>
+            </div>
+            <div class="field">
+              <label>Allowed Radius: <strong id="setRadiusLbl" class="mono">120m</strong></label>
+              <input id="setGeoRadius" type="range" min="20" max="500" step="10" value="120" style="width:100%;accent-color:var(--primary);">
+            </div>
+            <div class="grid-2">
+              <div class="field"><label>Check-in Start</label><input id="setCheckinStart" type="time" class="input"></div>
+              <div class="field"><label>Check-in End</label><input id="setCheckinEnd" type="time" class="input"></div>
+            </div>
+            <button class="btn" id="btnSaveGeo" type="button" style="margin-top:12px;">Save GPS Settings</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><div><div class="card-title"><span data-icon="lock" data-size="16"></span>Security</div><div class="card-sub">Update Admin SHA-256 password</div></div></div>
+            <div class="field"><label>Current Password</label><input id="setCurPass" type="password" class="input"></div>
+            <div class="grid-2">
+              <div class="field"><label>New Password</label><input id="setNewPass" type="password" class="input"></div>
+              <div class="field"><label>Confirm</label><input id="setNewPass2" type="password" class="input"></div>
+            </div>
+            <button class="btn secondary" id="btnChangePass" type="button" style="margin-top:12px;">Update Password</button>
+            <div id="passErr" class="err-txt"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><div><div class="card-title"><span data-icon="database" data-size="16"></span>Data &amp; Backup</div><div class="card-sub">Download full JSON snapshot or clear cache</div></div></div>
+            <p style="font-size:13px;color:var(--muted);margin:0 0 16px;">Exports all students, configuration, closures and attendance records to a single JSON backup file on your laptop.</p>
+            <div class="row">
+              <button class="btn secondary" id="btnBackupJson" type="button"><span data-icon="download" data-size="14"></span>Full JSON Backup</button>
+              <button class="btn warn" id="btnClearCache" type="button">Clear Local Cache</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ===== MODALS, DRAWERS & COMMAND PALETTE ===== -->
+<div class="overlay" id="confirmOv">
+  <div class="modal">
+    <h3 id="confirmTitle">Confirm Action</h3>
+    <div id="confirmText" class="modal-sub" style="margin-bottom:0;font-size:13.5px;"></div>
+    <div class="modal-foot">
+      <button class="btn secondary" id="confirmCancel" type="button">Cancel</button>
+      <button class="btn danger" id="confirmOk" type="button">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="stuModalOv">
+  <div class="modal">
+    <h3 id="stuModalTitle">Add Student</h3>
+    <div class="modal-sub">Student profile saves directly to Firestore.</div>
+    <div class="field"><label>Full Name *</label><input id="smName" class="input" placeholder="e.g. Rahul Kumar"></div>
+    <div class="grid-2">
+      <div class="field"><label>Class</label><select id="smClass" class="input"><option value="11th">11th</option><option value="12th">12th</option></select></div>
+      <div class="field"><label>Batch</label><select id="smBatch" class="input"><option value="JEE NEET">JEE NEET</option><option value="12th A">12th A</option><option value="12th B">12th B</option><option value="Admin">Admin</option></select></div>
+    </div>
+    <div class="field"><label>Phone (optional)</label><input id="smPhone" class="input" type="tel" placeholder="10 digit number"></div>
+    <div id="smErr" class="err-txt"></div>
+    <div class="modal-foot">
+      <button class="btn secondary" id="smCancel" type="button">Cancel</button>
+      <button class="btn" id="smSave" type="button">Save Student</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="importOv">
+  <div class="modal wide">
+    <h3>Bulk Import Students</h3>
+    <div class="modal-sub">One student per line: <span class="mono">Name, Class, Batch, Phone</span></div>
+    <div class="grid-2">
+      <div class="field"><label>Default Class</label><select id="impDefClass" class="input"><option value="11th">11th</option><option value="12th" selected>12th</option></select></div>
+      <div class="field"><label>Default Batch</label><select id="impDefBatch" class="input"><option value="JEE NEET">JEE NEET</option><option value="12th A">12th A</option><option value="12th B">12th B</option><option value="Admin">Admin</option></select></div>
+    </div>
+    <div class="field"><label>Paste list or load CSV</label><textarea id="impText" class="input mono" rows="7" placeholder="Rahul Kumar, 12th, JEE NEET, 9876543210&#10;Priya Singh, 12th, 12th A&#10;Amit Verma"></textarea></div>
+    <div class="row-between">
+      <label class="btn sm secondary" style="cursor:pointer;"><span data-icon="upload" data-size="13"></span>Load CSV<input type="file" id="impFile" accept=".csv,.txt" hidden></label>
+      <span id="impPreviewCnt" style="font-size:12px;color:var(--muted);">0 valid rows</span>
+    </div>
+    <div class="modal-foot">
+      <button class="btn secondary" id="impCancel" type="button">Cancel</button>
+      <button class="btn" id="impGo" type="button">Import All</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="holidayOv">
+  <div class="modal">
+    <h3 id="holTitle">Mark Holiday</h3>
+    <div class="modal-sub" id="holSub">Students cannot check in on holidays.</div>
+    <div class="field" id="holReasonWrap"><label>Reason (optional)</label><input id="holReason" class="input" placeholder="e.g. Diwali, Sunday, Test Day"></div>
+    <div class="modal-foot">
+      <button class="btn secondary" id="holCancel" type="button">Cancel</button>
+      <button class="btn warn" id="holConfirm" type="button">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<div class="drawer-ov" id="stuDrawerOv">
+  <div class="drawer">
+    <div class="drawer-head">
+      <div><h3 id="drName">—</h3><div id="drSub" style="font-size:12px;color:var(--muted);margin-top:3px;">—</div></div>
+      <button class="icon-btn" id="drClose" type="button"><span data-icon="x" data-size="16"></span></button>
+    </div>
+    <div class="drawer-body" id="drBody"></div>
+  </div>
+</div>
+
+<div class="cmd-ov" id="cmdOv">
+  <div class="cmd-box">
+    <input id="cmdInput" class="cmd-input" placeholder="Jump to view, search student, or run action..." autocomplete="off">
+    <div class="cmd-list" id="cmdList"></div>
+  </div>
+</div>
+
+<script src="core.js"></script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, doc, setDoc, getDoc, getDocs, addDoc, updateDoc, deleteDoc, writeBatch, query, where, orderBy, onSnapshot, serverTimestamp, enableIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+const SW = window.SW;
+const $ = (s,r=document) => r.querySelector(s);
+const $$ = (s,r=document) => Array.from(r.querySelectorAll(s));
+
+if(localStorage.getItem("sw_admin") !== "1"){ location.replace("index.html"); throw new Error("Not authenticated"); }
+
+SW.initTheme();
+SW.hydrateIcons();
+SW.wireLogoFallbacks();
+SW.startClock($("#tbClock"));
+
+let config = SW.cacheGet("sw_config_cache")?.config || { instituteName:"Science World", logoUrl:"logo.png", defaultYear:2026, defaultHistoryDays:30, geoRadius:120, checkinStart:"07:00", checkinEnd:"10:00" };
+SW.applyBranding(config);
+
+const app = initializeApp(SW.firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+enableIndexedDbPersistence(db).catch(()=>{});
+let authRes; const authReady = new Promise(r=>authRes=r);
+onAuthStateChanged(auth, u=>{ if(u) authRes(u); });
+signInAnonymously(auth).catch(()=>authRes(null));
+
+async function commitBatchOps(ops){
+  for(let i=0; i<ops.length; i+=400){
+    const b = writeBatch(db);
+    ops.slice(i,i+400).forEach(op=>{
+      if(op.type==="set") b.set(op.ref, op.data, op.opts||{});
+      else if(op.type==="update") b.update(op.ref, op.data);
+      else if(op.type==="delete") b.delete(op.ref);
+    });
+    await b.commit();
+  }
+}
+
+function confirmAction(title, text, onOk){
+  $("#confirmTitle").textContent = title;
+  $("#confirmText").textContent = text;
+  $("#confirmOv").classList.add("open");
+  const ok=$("#confirmOk"), cl=ok.cloneNode(true);
+  ok.parentNode.replaceChild(cl, ok);
+  cl.addEventListener("click", async ()=>{ $("#confirmOv").classList.remove("open"); await onOk(); });
+}
+$("#confirmCancel").addEventListener("click", ()=> $("#confirmOv").classList.remove("open"));
+
+/* State */
+let currentView = "overview";
+let students = [], studentsById = {}, attByDate = {}, closuresCache = {}, monthStatsCache = {};
+let chatDocs = [], activeChatId = null, unsubChatList = null, unsubChatThread = null;
+let trendPts = [], lastSheet = null, lastAnalytics = null, lastHistExport = null, histMapByLabel = {};
+
+const VIEW_META = {
+  overview:["Overview","Real-time coaching command center"],
+  attendance:["Attendance Register","Bulk marking with GPS & auto-absent sync"],
+  students:["Students Directory","Manage, filter, import & inspect profiles"],
+  sheet:["Monthly Matrix Sheet","Spreadsheet grid with PDF/CSV export"],
+  analytics:["Analytics & Reports","Charts, leaderboards & student PDFs"],
+  chats:["Support Chat","Real-time direct student messaging"],
+  settings:["Settings","Branding, GPS geofence, security & backup"]
+};
+
+function openMenu(on){ $("#sidebar").classList.toggle("open", on); $("#sbBackdrop").classList.toggle("open", on); }
+$("#btnOpenMenu").addEventListener("click", ()=> openMenu(true));
+$("#sbBackdrop").addEventListener("click", ()=> openMenu(false));
+$("#btnToggleTheme").addEventListener("click", ()=>{
+  SW.toggleTheme();
+  if(currentView==="overview") drawTrendChart();
+  if(currentView==="analytics" && lastAnalytics){ drawBatchChart(); drawMethodChart(); }
+});
+$("#btnAdminLogout").addEventListener("click", ()=>{
+  localStorage.removeItem("sw_admin");
+  if(unsubChatList){ unsubChatList(); unsubChatList=null; }
+  if(unsubChatThread){ unsubChatThread(); unsubChatThread=null; }
+  location.href = "index.html";
+});
+
+window.addEventListener("resize", SW.debounce(()=>{
+  if(currentView==="overview") drawTrendChart();
+  if(currentView==="analytics" && lastAnalytics){ drawBatchChart(); drawMethodChart(); }
+}, 150));
+
+function switchView(v){
+  currentView = v;
+  $$("#sbNav .nav-item").forEach(b=>b.classList.toggle("active", b.dataset.view===v));
+  $$(".view").forEach(el=>el.classList.toggle("active", el.id==="view-"+v));
+  const [t,s] = VIEW_META[v] || ["Admin",""];
+  $("#tbTitle").textContent = t; $("#tbSub").textContent = s;
+  openMenu(false);
+  if(v==="overview") renderOverview();
+  else if(v==="attendance") renderAttendance();
+  else if(v==="students") renderStudentsDir();
+  else if(v==="sheet"){ initSheetSelectors(); loadSheet(); }
+  else if(v==="analytics"){ initAnalyticsSelectors(); loadAnalytics(); }
+  else if(v==="settings") populateSettings();
+}
+$$("#sbNav .nav-item").forEach(b=>b.addEventListener("click", ()=> switchView(b.dataset.view)));
+
+/* Data Layer */
+async function fetchConfig(){
+  const s = await getDoc(doc(db,"config","settings"));
+  if(s.exists()){ config = { ...config, ...s.data() }; SW.applyBranding(config); SW.cacheSet("sw_config_cache",{config,configExists:true}); }
+}
+async function fetchStudents(){
+  const s = await getDocs(collection(db,"students"));
+  students = s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.name||"").localeCompare(b.name||""));
+  studentsById = {}; students.forEach(st=>studentsById[st.id]=st);
+  $("#navStuBadge").textContent = students.filter(st=>st.active!==false).length;
+  fillHistList();
+}
+async function fetchClosure(ds, force=false){
+  if(!force && closuresCache[ds]!==undefined) return closuresCache[ds];
+  try{ const s=await getDoc(doc(db,"closures",ds)); closuresCache[ds]=s.exists()?s.data():{closed:false,reason:""}; }
+  catch{ closuresCache[ds]={closed:false,reason:""}; }
+  return closuresCache[ds];
+}
+async function fetchAttDate(ds, force=false){
+  if(!force && attByDate[ds]) return attByDate[ds];
+  const s = await getDocs(query(collection(db,"attendance"), where("date","==",ds)));
+  const m = {};
+  s.forEach(d=>{ const v=d.data(); m[v.studentId]={status:v.status,method:v.method||"manual",distance:v.distance??null,accuracy:v.accuracy??null,markedAt:v.markedAt||null}; });
+  attByDate[ds]=m; return m;
+}
+async function fetchAttRange(start, end){
+  const s = await getDocs(query(collection(db,"attendance"), where("date",">=",start), where("date","<=",end)));
+  const out = {};
+  s.forEach(d=>{ const v=d.data(); if(!out[v.date]) out[v.date]={}; out[v.date][v.studentId]={status:v.status,method:v.method||"manual",distance:v.distance??null,accuracy:v.accuracy??null,markedAt:v.markedAt||null}; });
+  return out;
+}
+async function fetchStuAttAll(sid){
+  const s = await getDocs(query(collection(db,"attendance"), where("studentId","==",sid)));
+  const m = {}; s.forEach(d=>{ const v=d.data(); m[v.date]=v.status; }); return m;
+}
+async function updateTopStatus(){
+  const cl = await fetchClosure(SW.todayStr());
+  const p = $("#tbStatusPill");
+  p.className = "pill " + (cl.closed ? "bad" : "good");
+  p.innerHTML = `<span class="dot"></span>${cl.closed ? "Closed"+(cl.reason?" · "+SW.esc(cl.reason):"") : "Open"}`;
+}
+
+/* ===== OVERVIEW ===== */
+async function renderOverview(){
+  const td = SW.todayStr(), active = students.filter(s=>s.active!==false);
+  const start = SW.addDays(td,-13) < td.slice(0,8)+"01" ? SW.addDays(td,-13) : td.slice(0,8)+"01";
+  const [cl, range] = await Promise.all([fetchClosure(td), fetchAttRange(start, td)]);
+  const todayMap = range[td] || {}; attByDate[td] = todayMap;
+
+  let pT=0, aT=0, gpsT=0; const feed=[];
+  active.forEach(s=>{
+    const r = todayMap[s.id];
+    if(r){ if(r.status==="present")pT++; else if(r.status==="absent")aT++; if(r.method==="gps")gpsT++; feed.push({s,r}); }
+  });
+  const unm = Math.max(0, active.length - pT - aT);
+  const rate = (pT+aT) ? Math.round((pT/(pT+aT))*100) : 0;
+
+  $("#ovTotalStu").textContent = active.length;
+  $("#ovStuFoot").textContent = `${students.length-active.length} inactive`;
+  $("#ovPresent").textContent = pT;
+  $("#ovPresentFoot").textContent = `${gpsT} GPS · ${pT-gpsT} manual`;
+  $("#ovAbsent").textContent = aT;
+  $("#ovAbsentFoot").textContent = `${unm} unmarked`;
+  $("#ovRate").textContent = rate+"%";
+  $("#ovRate").style.color = SW.pctColorVar(rate);
+  $("#ovRateFoot").textContent = `Window ${config.checkinStart||"07:00"}-${config.checkinEnd||"10:00"}`;
+  $("#navAttBadge").textContent = `${pT}/${active.length}`;
+  $("#ovGpsCount").textContent = `${gpsT} GPS`;
+  updateTopStatus();
+
+  $("#ovBatchBars").innerHTML = ["JEE NEET","12th A","12th B","Admin"].map(b=>{
+    const bs = active.filter(s=>s.batch===b); if(!bs.length) return "";
+    const bp = bs.filter(s=>todayMap[s.id]?.status==="present").length;
+    const pct = Math.round((bp/bs.length)*100);
+    const col = pct>=85?"var(--good)":pct>=60?"var(--primary)":"var(--bad)";
+    return `<div class="prog-row"><div class="prog-head"><span>${SW.batchPill(b)}</span><span class="mono" style="font-size:12px;font-weight:600;">${bp}/${bs.length} (${pct}%)</span></div><div class="prog-track"><div class="prog-fill" style="width:${pct}%;background:${col};"></div></div></div>`;
+  }).join("") || `<div class="empty">No active batches</div>`;
+
+  trendPts = []; let sum=0, cnt=0;
+  for(let i=13;i>=0;i--){
+    const ds = SW.addDays(td,-i), dm = range[ds]||{}, vals = Object.values(dm);
+    const p = vals.filter(v=>v.status==="present").length, tot = vals.length;
+    const pct = tot ? Math.round((p/tot)*100) : null;
+    if(pct!==null){ sum+=pct; cnt++; }
+    trendPts.push({ ds, lbl:ds.slice(5), pct:pct??0, p, tot, has:tot>0 });
+  }
+  $("#ovAvg14").textContent = cnt ? `Avg: ${Math.round(sum/cnt)}%` : "Avg: —";
+  drawTrendChart();
+
+  feed.sort((a,b)=>(b.r.markedAt?.toMillis?.()||0)-(a.r.markedAt?.toMillis?.()||0));
+  $("#ovFeed").innerHTML = feed.length ? feed.slice(0,8).map(({s,r})=>{
+    const tm = r.markedAt?.toDate ? SW.formatClockTime(r.markedAt.toDate()) : "—";
+    const mPill = r.method==="gps" ? `<span class="pill info">GPS${r.distance!=null?" · "+r.distance+"m":""}</span>` : r.method==="auto" ? `<span class="pill warn">Auto</span>` : `<span class="pill">Manual</span>`;
+    return `<div class="feed-item"><div class="avatar ${r.status==='present'?'good':'bad'}">${SW.esc(SW.initials(s.name))}</div><div class="feed-body"><div class="feed-title">${SW.esc(s.name)}</div><div class="feed-sub">${SW.esc(s.class)} · ${SW.esc(s.batch)} · ${tm}</div></div>${mPill}</div>`;
+  }).join("") : `<div class="empty" style="padding:24px;">${cl.closed?"Closed today.":"No check-ins recorded yet."}</div>`;
+
+  const ms = td.slice(0,8)+"01", mKey = td.slice(0,7), mStats = {};
+  active.forEach(s=>mStats[s.id]={p:0,a:0,total:0,pct:0});
+  Object.keys(range).forEach(ds=>{ if(ds<ms||ds>td) return; Object.entries(range[ds]).forEach(([sid,r])=>{ if(!mStats[sid])return; mStats[sid].total++; if(r.status==="present")mStats[sid].p++; else mStats[sid].a++; }); });
+  Object.values(mStats).forEach(x=>x.pct=x.total?Math.round((x.p/x.total)*100):0);
+  monthStatsCache[mKey] = mStats;
+
+  const risks = active.map(s=>({s,st:mStats[s.id]})).filter(x=>x.st.total>=2 && x.st.pct<75).sort((a,b)=>a.st.pct-b.st.pct);
+  $("#ovAlertCount").textContent = risks.length;
+  $("#ovAlerts").innerHTML = risks.length ? risks.slice(0,8).map(({s,st})=>`<div class="feed-item"><div class="avatar bad">${st.pct}%</div><div class="feed-body"><div class="feed-title">${SW.esc(s.name)}</div><div class="feed-sub">${SW.esc(s.class)} · ${SW.esc(s.batch)} · ${st.p}/${st.total} present</div></div><button class="btn xs secondary" data-dr="${s.id}" type="button">Inspect</button></div>`).join("") : `<div class="empty" style="padding:24px;">All students are at or above 75%.</div>`;
+  $$("[data-dr]", $("#ovAlerts")).forEach(b=>b.addEventListener("click", ()=>openDrawer(b.dataset.dr)));
+  autoMarkAbsentees(td);
+}
+
+$("#ovQaAtt").addEventListener("click", ()=>switchView("attendance"));
+$("#ovQaAdd").addEventListener("click", ()=>openStuModal(null));
+$("#ovQaImport").addEventListener("click", openImportModal);
+$("#ovQaSheet").addEventListener("click", ()=>switchView("sheet"));
+$("#ovQaHoliday").addEventListener("click", ()=>openHolidayModal(SW.todayStr()));
+
+function drawTrendChart(){
+  const canvas=$("#chartTrend"); if(!canvas||!trendPts.length) return;
+  const { ctx, w, h } = SW.setupCanvas(canvas);
+  const pl=36,pr=14,pt=16,pb=28,cw=w-pl-pr,ch=h-pt-pb;
+  const border=SW.cssVar("--border"), muted=SW.cssVar("--muted"), primary=SW.cssVar("--primary");
+  ctx.clearRect(0,0,w,h);
+  ctx.strokeStyle=border; ctx.fillStyle=muted; ctx.font="500 10.5px Inter,sans-serif"; ctx.textAlign="right"; ctx.textBaseline="middle";
+  [0,25,50,75,100].forEach(v=>{ const y=pt+ch-(v/100)*ch; ctx.beginPath(); ctx.moveTo(pl,y); ctx.lineTo(w-pr,y); ctx.stroke(); ctx.fillText(v+"%",pl-6,y); });
+  const coords = trendPts.map((d,i)=>({ x:pl+(i/Math.max(1,trendPts.length-1))*cw, y:pt+ch-(d.pct/100)*ch, ...d }));
+  const g = ctx.createLinearGradient(0,pt,0,pt+ch); g.addColorStop(0,"rgba(79,70,229,.2)"); g.addColorStop(1,"rgba(79,70,229,.01)");
+  ctx.beginPath(); ctx.moveTo(coords[0].x,pt+ch); coords.forEach(c=>ctx.lineTo(c.x,c.y)); ctx.lineTo(coords[coords.length-1].x,pt+ch); ctx.closePath(); ctx.fillStyle=g; ctx.fill();
+  ctx.beginPath(); ctx.strokeStyle=primary; ctx.lineWidth=2.3; ctx.lineJoin="round"; coords.forEach((c,i)=>i?ctx.lineTo(c.x,c.y):ctx.moveTo(c.x,c.y)); ctx.stroke();
+  ctx.textAlign="center"; ctx.textBaseline="top";
+  coords.forEach((c,i)=>{ ctx.beginPath(); ctx.arc(c.x,c.y,c.has?3.5:2,0,Math.PI*2); ctx.fillStyle=c.has?primary:border; ctx.fill(); if(i%2===0||i===coords.length-1){ ctx.fillStyle=muted; ctx.fillText(c.lbl,c.x,pt+ch+8); } });
+  canvas.onmousemove = e => {
+    const mx = e.clientX - canvas.getBoundingClientRect().left;
+    let best=coords[0], bd=1e9; coords.forEach(c=>{ const d=Math.abs(c.x-mx); if(d<bd){bd=d;best=c;} });
+    const tip=$("#tipTrend"); tip.textContent = best.has ? `${best.ds}: ${best.pct}% (${best.p}/${best.tot})` : `${best.ds}: No data`;
+    tip.style.left=best.x+"px"; tip.style.top=best.y+"px"; tip.style.opacity="1";
+  };
+  canvas.onmouseleave = ()=> $("#tipTrend").style.opacity="0";
+}
+
+/* ===== ATTENDANCE REGISTER ===== */
+let attDraft = {}, attDirty = new Set(), attLoadedDate = null;
+function setUnsaved(){ $("#unsavedCnt").textContent = attDirty.size; $("#unsavedBar").classList.toggle("show", attDirty.size>0); }
+
+async function renderAttendance(force=false){
+  const ds = $("#attDate").value || SW.todayStr(); $("#attDate").value = ds;
+  const [cl, dm] = await Promise.all([fetchClosure(ds,force), fetchAttDate(ds,force)]);
+  if(force || attLoadedDate !== ds){
+    attLoadedDate = ds; attDraft = {}; attDirty.clear();
+    Object.keys(dm).forEach(sid=>attDraft[sid]=dm[sid].status); setUnsaved();
+  }
+  const isToday = ds === SW.todayStr(), editable = isToday && !cl.closed;
+  $("#attNotice").innerHTML = cl.closed
+    ? `<div class="notice bad">${SW.icon("lock",15)}<span>Holiday / Closed: ${SW.esc(cl.reason||"No attendance marking allowed today.")}</span></div>`
+    : !isToday ? `<div class="notice warn">${SW.icon("lock",15)}<span>Read-only date (${ds}). Only today (${SW.todayStr()}) can be modified.</span></div>` : "";
+  $("#btnToggleHoliday").style.display = isToday ? "inline-flex" : "none";
+  $("#btnToggleHoliday").innerHTML = `${SW.icon(cl.closed?"unlock":"lock",14)}<span>${cl.closed?"Reopen Today":"Holiday"}</span>`;
+  $("#btnMarkAllP").disabled = $("#btnMarkAllA").disabled = $("#btnAutoAbsentNow").disabled = $("#btnSaveAtt").disabled = !editable;
+  renderAttRows(editable, dm);
+}
+
+function renderAttRows(editable, dm){
+  const cls=$("#attClass").value, batch=$("#attBatch").value, stf=$("#attStatusFilter").value, q=$("#attSearch").value.trim().toLowerCase();
+  const list = students.filter(s=>{
+    if(s.active===false) return false;
+    if(cls && s.class!==cls) return false;
+    if(batch && s.batch!==batch) return false;
+    if(q && !(s.name||"").toLowerCase().includes(q)) return false;
+    const st = attDraft[s.id] || "";
+    if(stf==="present" && st!=="present") return false;
+    if(stf==="absent" && st!=="absent") return false;
+    if(stf==="unmarked" && st!=="") return false;
+    return true;
+  });
+  let p=0,a=0,u=0; list.forEach(s=>{ const st=attDraft[s.id]; if(st==="present")p++; else if(st==="absent")a++; else u++; });
+  $("#attShowCnt").textContent=list.length; $("#attPCnt").textContent=p; $("#attACnt").textContent=a; $("#attUCnt").textContent=u;
+
+  const tb=$("#attBody"), frag=document.createDocumentFragment();
+  list.forEach((s,i)=>{
+    const st=attDraft[s.id]||"", rec=dm[s.id];
+    let info = `<span style="color:var(--muted);font-size:12px;">—</span>`;
+    if(rec){
+      const tm = rec.markedAt?.toDate ? SW.formatClockTime(rec.markedAt.toDate()) : "";
+      if(rec.method==="gps") info = `<span class="pill info">GPS${rec.distance!=null?" · "+rec.distance+"m":""}${rec.accuracy!=null?" ±"+rec.accuracy+"m":""}</span> <span class="mono" style="font-size:11px;color:var(--muted);">${tm}</span>`;
+      else if(rec.method==="auto") info = `<span class="pill warn">Auto</span> <span class="mono" style="font-size:11px;color:var(--muted);">${tm}</span>`;
+      else info = `<span class="pill">Manual</span> <span class="mono" style="font-size:11px;color:var(--muted);">${tm}</span>`;
+    }
+    const tr=document.createElement("tr");
+    tr.innerHTML = `<td class="mono" style="color:var(--muted);font-size:12px;">${i+1}</td>
+      <td><a href="#" data-dr="${s.id}" style="font-weight:600;color:var(--ink);">${SW.esc(s.name)}</a>${attDirty.has(s.id)?' <span class="dot" style="color:var(--warn);"></span>':''}</td>
+      <td>${SW.esc(s.class)}</td><td>${SW.batchPill(s.batch)}</td><td>${info}</td>
+      <td style="text-align:right;"><div class="pa-group"><button type="button" class="pa-btn p ${st==="present"?"active":""}" data-p="${s.id}" ${editable?"":"disabled"}>P</button><button type="button" class="pa-btn a ${st==="absent"?"active":""}" data-a="${s.id}" ${editable?"":"disabled"}>A</button></div></td>`;
+    frag.appendChild(tr);
+  });
+  tb.innerHTML=""; tb.appendChild(frag);
+  $("#attEmpty").style.display = list.length ? "none" : "flex";
+  $$("[data-dr]",tb).forEach(el=>el.addEventListener("click",e=>{e.preventDefault();openDrawer(el.dataset.dr);}));
+  if(editable){
+    $$("[data-p]",tb).forEach(b=>b.addEventListener("click",()=>setDraft(b.dataset.p,"present")));
+    $$("[data-a]",tb).forEach(b=>b.addEventListener("click",()=>setDraft(b.dataset.a,"absent")));
+  }
+}
+function setDraft(sid, st){
+  const orig = attByDate[attLoadedDate]?.[sid]?.status || "";
+  attDraft[sid]=st; if(st!==orig) attDirty.add(sid); else attDirty.delete(sid); setUnsaved();
+  renderAttRows(true, attByDate[attLoadedDate]||{});
+}
+const reAtt = ()=> renderAttRows(attLoadedDate===SW.todayStr() && !closuresCache[attLoadedDate]?.closed, attByDate[attLoadedDate]||{});
+$("#attDate").addEventListener("change", ()=>renderAttendance(false));
+$("#attClass").addEventListener("change", reAtt);
+$("#attBatch").addEventListener("change", reAtt);
+$("#attStatusFilter").addEventListener("change", reAtt);
+$("#attSearch").addEventListener("input", SW.debounce(reAtt,120));
+
+function markAll(st){
+  const cls=$("#attClass").value, batch=$("#attBatch").value, q=$("#attSearch").value.trim().toLowerCase(), dm=attByDate[attLoadedDate]||{};
+  const vis = students.filter(s=>s.active!==false && (!cls||s.class===cls) && (!batch||s.batch===batch) && (!q||(s.name||"").toLowerCase().includes(q)));
+  vis.forEach(s=>{ attDraft[s.id]=st; if((dm[s.id]?.status||"")!==st) attDirty.add(s.id); else attDirty.delete(s.id); });
+  setUnsaved(); renderAttRows(true, dm); SW.toast(`${vis.length} students marked ${st.toUpperCase()}.`,"ok");
+}
+$("#btnMarkAllP").addEventListener("click", ()=>markAll("present"));
+$("#btnMarkAllA").addEventListener("click", ()=>markAll("absent"));
+$("#btnDiscardAtt").addEventListener("click", ()=>renderAttendance(true));
+
+async function saveAttendance(){
+  const ds=$("#attDate").value||SW.todayStr();
+  if(ds!==SW.todayStr()){ SW.toast("Only today's attendance can be saved.","err"); return; }
+  if((await fetchClosure(ds,true)).closed){ SW.toast("Institute is closed today.","err"); return; }
+  const ids=Array.from(attDirty); if(!ids.length){ SW.toast("No pending changes.","warn"); return; }
+  const btn=$("#btnSaveAtt"); btn.disabled=true; btn.textContent="Saving...";
+  try{
+    await commitBatchOps(ids.map(sid=>({ type:"set", ref:doc(db,"attendance",`${ds}_${sid}`), data:{ studentId:sid, date:ds, status:attDraft[sid], markedAt:serverTimestamp(), method:"manual" } })));
+    attDirty.clear(); setUnsaved(); delete attByDate[ds];
+    SW.toast(`Saved ${ids.length} records atomically.`,"ok");
+    await renderAttendance(true); updateTopStatus();
+  } catch(e){ console.error(e); SW.toast("Save failed. Check network.","err"); }
+  finally{ btn.disabled=false; btn.innerHTML=`Save Changes <span class="kbd" style="background:rgba(255,255,255,.2);border-color:transparent;color:#fff;">Ctrl+S</span>`; }
+}
+$("#btnSaveAtt").addEventListener("click", saveAttendance);
+$("#btnSaveAtt2").addEventListener("click", saveAttendance);
+
+let autoDone = {};
+async function autoMarkAbsentees(ds, manual=false){
+  if(ds!==SW.todayStr()) return;
+  if(!manual && autoDone[ds]) return;
+  if(!manual && (new Date().getHours()*60+new Date().getMinutes())<SW.timeToMin(config.checkinEnd||"10:00")) return;
+  if((await fetchClosure(ds)).closed){ autoDone[ds]=true; return; }
+  const dm = await fetchAttDate(ds);
+  const miss = students.filter(s=>s.active!==false && !dm[s.id]);
+  if(!miss.length){ if(manual) SW.toast("No unmarked students remaining.","ok"); autoDone[ds]=true; return; }
+  const go = async ()=>{
+    autoDone[ds]=true;
+    await commitBatchOps(miss.map(s=>({ type:"set", ref:doc(db,"attendance",`${ds}_${s.id}`), data:{ studentId:s.id, date:ds, status:"absent", markedAt:serverTimestamp(), method:"auto" } })));
+    delete attByDate[ds]; SW.toast(`${miss.length} unmarked student(s) marked Absent.`,"ok");
+    if(currentView==="attendance") renderAttendance(true);
+    if(currentView==="overview") renderOverview();
+  };
+  if(manual) confirmAction("Auto-Mark Absentees", `Mark ${miss.length} unmarked active student(s) Absent for ${ds}?`, go);
+  else await go();
+}
+$("#btnAutoAbsentNow").addEventListener("click", ()=>autoMarkAbsentees(SW.todayStr(), true));
+
+$("#btnAttExportCsv").addEventListener("click", async ()=>{
+  const ds=$("#attDate").value||SW.todayStr(), dm=await fetchAttDate(ds);
+  const rows=[["Date","Name","Class","Batch","Phone","Status","Method","Distance(m)","Accuracy(m)"]];
+  students.filter(s=>s.active!==false).forEach(s=>{ const r=dm[s.id]; rows.push([ds,s.name,s.class,s.batch,s.phone||"",r?r.status:"unmarked",r?r.method:"",r?.distance??"",r?.accuracy??""]); });
+  SW.downloadFile(rows.map(r=>r.map(SW.csvCell).join(",")).join("\n"), `attendance_${ds}.csv`, "text/csv");
+  SW.toast("CSV downloaded.","ok");
+});
+
+/* Holiday Modal */
+let holDate = SW.todayStr();
+async function openHolidayModal(ds){
+  holDate=ds; const cl=await fetchClosure(ds,true);
+  $("#holTitle").textContent = cl.closed ? "Reopen Coaching Day" : "Mark Holiday / Closed";
+  $("#holSub").textContent = cl.closed ? `Allow attendance marking on ${ds} again.` : `Disable GPS & manual attendance on ${ds}.`;
+  $("#holReasonWrap").style.display = cl.closed ? "none" : "block";
+  $("#holReason").value = ""; $("#holConfirm").textContent = cl.closed ? "Reopen Day" : "Mark Closed";
+  $("#holidayOv").classList.add("open");
+}
+$("#btnToggleHoliday").addEventListener("click", ()=>openHolidayModal(SW.todayStr()));
+$("#holCancel").addEventListener("click", ()=>$("#holidayOv").classList.remove("open"));
+$("#holConfirm").addEventListener("click", async ()=>{
+  const cl=await fetchClosure(holDate), next=!cl.closed, reason=next?$("#holReason").value.trim():"";
+  await setDoc(doc(db,"closures",holDate), { date:holDate, closed:next, reason, updatedAt:serverTimestamp() });
+  closuresCache[holDate]={ date:holDate, closed:next, reason };
+  $("#holidayOv").classList.remove("open"); updateTopStatus();
+  SW.toast(next?"Day marked closed.":"Day reopened.","ok");
+  if(currentView==="attendance") renderAttendance(true);
+  if(currentView==="overview") renderOverview();
+});
+
+/* ===== STUDENTS DIRECTORY ===== */
+let stuSort = { key:"name", dir:1 }, stuSel = new Set(), editSid = null;
+function renderStudentsDir(){
+  const q=$("#stuDirSearch").value.trim().toLowerCase(), cls=$("#stuDirClass").value, batch=$("#stuDirBatch").value, state=$("#stuDirState").value;
+  const ms = monthStatsCache[SW.todayStr().slice(0,7)] || {};
+  let list = students.filter(s=>{
+    if(state==="active" && s.active===false) return false;
+    if(state==="inactive" && s.active!==false) return false;
+    if(cls && s.class!==cls) return false;
+    if(batch && s.batch!==batch) return false;
+    if(q && !(s.name||"").toLowerCase().includes(q) && !(s.phone||"").includes(q)) return false;
+    return true;
+  });
+  list.sort((a,b)=>stuSort.key==="pct"?((ms[a.id]?.pct??-1)-(ms[b.id]?.pct??-1))*stuSort.dir:String(a[stuSort.key]||"").localeCompare(String(b[stuSort.key]||""))*stuSort.dir);
+  const tb=$("#stuDirBody"), frag=document.createDocumentFragment();
+  list.forEach(s=>{
+    const st=ms[s.id], pctHtml=st&&st.total?`<span class="mono" style="font-weight:700;color:${SW.pctColorVar(st.pct)};">${st.pct}%</span> <span style="font-size:11px;color:var(--muted);">(${st.p}/${st.total})</span>`:`<span style="color:var(--muted);">—</span>`;
+    const tr=document.createElement("tr"); if(stuSel.has(s.id)) tr.className="selected";
+    tr.innerHTML=`<td><input type="checkbox" class="chk" data-chk="${s.id}" ${stuSel.has(s.id)?"checked":""}></td>
+      <td><a href="#" data-dr="${s.id}" style="font-weight:600;color:var(--ink);">${SW.esc(s.name)}</a></td>
+      <td>${SW.esc(s.class)}</td><td>${SW.batchPill(s.batch)}</td>
+      <td class="mono" style="font-size:12px;color:var(--muted);">${SW.esc(s.phone||"—")}</td>
+      <td>${pctHtml}</td><td>${s.active===false?'<span class="pill warn">Inactive</span>':'<span class="pill good">Active</span>'}</td>
+      <td style="text-align:right;white-space:nowrap;">
+        <button class="icon-btn sm" data-dr="${s.id}" type="button" title="Inspect">${SW.icon("eye",13)}</button>
+        <button class="icon-btn sm" data-ed="${s.id}" type="button" title="Edit">${SW.icon("edit",13)}</button>
+        <button class="icon-btn sm del" data-dl="${s.id}" type="button" title="Delete">${SW.icon("trash",13)}</button>
+      </td>`;
+    frag.appendChild(tr);
+  });
+  tb.innerHTML=""; tb.appendChild(frag);
+  $("#stuDirEmpty").style.display = list.length ? "none" : "flex";
+  updateBulkBar();
+  $$("[data-chk]",tb).forEach(c=>c.addEventListener("change",()=>{ if(c.checked)stuSel.add(c.dataset.chk); else stuSel.delete(c.dataset.chk); c.closest("tr").classList.toggle("selected",c.checked); updateBulkBar(); }));
+  $$("[data-dr]",tb).forEach(el=>el.addEventListener("click",e=>{e.preventDefault();openDrawer(el.dataset.dr);}));
+  $$("[data-ed]",tb).forEach(el=>el.addEventListener("click",()=>openStuModal(studentsById[el.dataset.ed])));
+  $$("[data-dl]",tb).forEach(el=>el.addEventListener("click",()=>{
+    const s=studentsById[el.dataset.dl];
+    confirmAction("Delete Student",`Permanently delete "${s.name}"?`, async()=>{ await deleteDoc(doc(db,"students",s.id)); stuSel.delete(s.id); await fetchStudents(); renderStudentsDir(); SW.toast("Student deleted.","ok"); });
+  }));
+}
+function updateBulkBar(){ $("#bulkSelCnt").textContent=stuSel.size; $("#stuBulkBar").style.display=stuSel.size?"flex":"none"; }
+$("#stuChkAll").addEventListener("change", e=>{ $$("#stuDirBody [data-chk]").forEach(c=>{ c.checked=e.target.checked; if(e.target.checked)stuSel.add(c.dataset.chk); else stuSel.delete(c.dataset.chk); c.closest("tr").classList.toggle("selected",e.target.checked); }); updateBulkBar(); });
+$("#stuDirSearch").addEventListener("input", SW.debounce(renderStudentsDir,120));
+["stuDirClass","stuDirBatch","stuDirState"].forEach(id=>$("#"+id).addEventListener("change", renderStudentsDir));
+$$("#view-students th.sortable").forEach(th=>th.addEventListener("click",()=>{ const k=th.dataset.sort; stuSort.dir=stuSort.key===k?-stuSort.dir:1; stuSort.key=k; renderStudentsDir(); }));
+$("#btnBulkMove").addEventListener("click", async()=>{ const b=$("#bulkBatchSel").value, ids=Array.from(stuSel); await commitBatchOps(ids.map(id=>({type:"update",ref:doc(db,"students",id),data:{batch:b}}))); stuSel.clear(); await fetchStudents(); renderStudentsDir(); SW.toast(`Moved ${ids.length} students.`,"ok"); });
+$("#btnBulkToggle").addEventListener("click", async()=>{ const ids=Array.from(stuSel); await commitBatchOps(ids.map(id=>({type:"update",ref:doc(db,"students",id),data:{active:studentsById[id]?.active===false}}))); stuSel.clear(); await fetchStudents(); renderStudentsDir(); SW.toast(`Updated ${ids.length} students.`,"ok"); });
+$("#btnBulkDelete").addEventListener("click", ()=>{ const ids=Array.from(stuSel); confirmAction("Bulk Delete",`Delete ${ids.length} selected students permanently?`, async()=>{ await commitBatchOps(ids.map(id=>({type:"delete",ref:doc(db,"students",id)}))); stuSel.clear(); await fetchStudents(); renderStudentsDir(); SW.toast(`Deleted ${ids.length} students.`,"ok"); }); });
+$("#btnStuExportCsv").addEventListener("click", ()=>{
+  const rows = [["Name","Class","Batch","Phone","Active"], ...students.map(s=>[s.name,s.class,s.batch,s.phone||"",s.active!==false?"Yes":"No"])];
+  SW.downloadFile(rows.map(r=>r.map(SW.csvCell).join(",")).join("\n"), "science_world_students.csv", "text/csv");
+  SW.toast("Students CSV downloaded.","ok");
+});
+
+/* Add / Edit Student Modal */
+function openStuModal(s){
+  editSid = s ? s.id : null;
+  $("#stuModalTitle").textContent = s ? "Edit Student" : "Add Student";
+  $("#smName").value = s ? s.name : "";
+  $("#smClass").value = s ? s.class : "12th";
+  $("#smBatch").value = s ? s.batch : "JEE NEET";
+  $("#smPhone").value = s ? (s.phone||"") : "";
+  $("#smErr").textContent = "";
+  $("#stuModalOv").classList.add("open");
+  setTimeout(()=> $("#smName").focus(), 40);
+}
+$("#btnOpenAddStu").addEventListener("click", ()=>openStuModal(null));
+$("#smCancel").addEventListener("click", ()=>$("#stuModalOv").classList.remove("open"));
+$("#smSave").addEventListener("click", async()=>{
+  const name=$("#smName").value.trim(), cls=$("#smClass").value, batch=$("#smBatch").value, phone=$("#smPhone").value.trim()||null;
+  if(!name){ $("#smErr").textContent="Full name is required."; return; }
+  const btn=$("#smSave"); btn.disabled=true;
+  try{
+    if(editSid){
+      await updateDoc(doc(db,"students",editSid), { name, nameLower:name.toLowerCase(), class:cls, batch, phone });
+      SW.toast("Student updated.","ok");
+    } else {
+      await addDoc(collection(db,"students"), { name, nameLower:name.toLowerCase(), class:cls, batch, phone, active:true, createdAt:serverTimestamp() });
+      SW.toast("Student registered.","ok");
+    }
+    $("#stuModalOv").classList.remove("open");
+    await fetchStudents();
+    if(currentView==="students") renderStudentsDir();
+    if(currentView==="overview") renderOverview();
+    if(currentView==="attendance") renderAttendance(false);
+  } catch(e){ console.error(e); $("#smErr").textContent="Save failed. Check network."; }
+  finally{ btn.disabled=false; }
+});
+
+/* Bulk Import Modal */
+function parseImport(){
+  const defC=$("#impDefClass").value, defB=$("#impDefBatch").value;
+  return $("#impText").value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(line=>{
+    const p=line.split(",").map(x=>x.trim());
+    if(!p[0]) return null;
+    return { name:p[0], class:p[1]||defC, batch:p[2]||defB, phone:p[3]||null };
+  }).filter(Boolean);
+}
+function openImportModal(){ $("#impText").value=""; $("#impPreviewCnt").textContent="0 valid rows"; $("#importOv").classList.add("open"); }
+$("#btnOpenImport").addEventListener("click", openImportModal);
+$("#impCancel").addEventListener("click", ()=>$("#importOv").classList.remove("open"));
+$("#impText").addEventListener("input", ()=>$("#impPreviewCnt").textContent=`${parseImport().length} valid rows`);
+$("#impFile").addEventListener("change", e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader(); r.onload=()=>{ $("#impText").value=r.result; $("#impPreviewCnt").textContent=`${parseImport().length} valid rows`; }; r.readAsText(f);
+});
+$("#impGo").addEventListener("click", async()=>{
+  const rows=parseImport(); if(!rows.length){ SW.toast("No valid rows found.","err"); return; }
+  const btn=$("#impGo"); btn.disabled=true; btn.textContent="Importing...";
+  try{
+    await commitBatchOps(rows.map(r=>({ type:"set", ref:doc(collection(db,"students")), data:{ name:r.name, nameLower:r.name.toLowerCase(), class:r.class, batch:r.batch, phone:r.phone, active:true, createdAt:serverTimestamp() } })));
+    $("#importOv").classList.remove("open");
+    await fetchStudents();
+    if(currentView==="students") renderStudentsDir();
+    if(currentView==="overview") renderOverview();
+    SW.toast(`Imported ${rows.length} students.`,"ok");
+  } catch(e){ console.error(e); SW.toast("Import failed.","err"); }
+  finally{ btn.disabled=false; btn.textContent="Import All"; }
+});
+
+/* Student Profile Drawer */
+async function openDrawer(sid){
+  const s=studentsById[sid]; if(!s) return;
+  $("#drName").textContent = s.name;
+  $("#drSub").innerHTML = `${SW.esc(s.class)} · ${SW.batchPill(s.batch)} ${s.phone?"· "+SW.esc(s.phone):""}`;
+  $("#drBody").innerHTML = `<div class="empty"><span class="spinner"></span><div>Loading attendance...</div></div>`;
+  $("#stuDrawerOv").classList.add("open");
+
+  const map = await fetchStuAttAll(sid);
+  const now=new Date(), y=now.getFullYear(), m=now.getMonth(), dim=SW.daysInMonth(y,m), td=SW.todayStr();
+  let p=0,a=0;
+  for(let d=1;d<=dim;d++){ const ds=`${y}-${SW.pad(m+1)}-${SW.pad(d)}`; if(ds>td) continue; if(map[ds]==="present")p++; else if(map[ds]==="absent")a++; }
+  const tot=p+a, pct=tot?Math.round((p/tot)*100):0;
+  const wa=(s.phone||"").replace(/\D/g,"");
+  const waHref = wa.length>=10 ? `https://wa.me/91${wa.slice(-10)}` : "";
+
+  $("#drBody").innerHTML = `
+    <div class="grid-3" style="margin-bottom:16px;">
+      <div class="kpi" style="padding:12px;"><div class="kpi-label">Present</div><div class="kpi-val" style="font-size:22px;color:var(--good-ink);">${p}</div></div>
+      <div class="kpi" style="padding:12px;"><div class="kpi-label">Absent</div><div class="kpi-val" style="font-size:22px;color:var(--bad-ink);">${a}</div></div>
+      <div class="kpi" style="padding:12px;"><div class="kpi-label">Rate</div><div class="kpi-val" style="font-size:22px;color:${SW.pctColorVar(pct)};">${pct}%</div></div>
+    </div>
+    <div class="row" style="margin-bottom:18px;">
+      <button class="btn sm secondary" id="drEdit" type="button">${SW.icon("edit",13)}Edit</button>
+      <button class="btn sm soft" id="drChat" type="button">${SW.icon("message",13)}Message</button>
+      ${waHref?`<a class="btn sm good" href="${waHref}" target="_blank" rel="noopener">${SW.icon("phone",13)}WhatsApp</a>`:""}
+    </div>
+    <div style="font-weight:700;font-size:13px;margin-bottom:10px;">${SW.MONTHS[m]} ${y} Calendar</div>
+    ${SW.buildCalHtml(y, m, map)}`;
+  $("#drEdit").addEventListener("click", ()=>{ $("#stuDrawerOv").classList.remove("open"); openStuModal(s); });
+  $("#drChat").addEventListener("click", ()=>{ $("#stuDrawerOv").classList.remove("open"); switchView("chats"); openAdminChat(s.id, s.name); });
+}
+$("#drClose").addEventListener("click", ()=>$("#stuDrawerOv").classList.remove("open"));
+$("#stuDrawerOv").addEventListener("click", e=>{ if(e.target===$("#stuDrawerOv")) $("#stuDrawerOv").classList.remove("open"); });
+
+/* ===== MONTHLY MATRIX SHEET ===== */
+function initSheetSelectors(){
+  const ySel=$("#sheetYear"), mSel=$("#sheetMonth"); if(ySel.dataset.ok) return;
+  ySel.innerHTML = SW.yearOpts(config.defaultYear||new Date().getFullYear());
+  ySel.value = Math.max(new Date().getFullYear(), SW.APP_START_YEAR);
+  mSel.innerHTML = SW.monthOpts(ySel.value);
+  mSel.value = SW.clampMonth(ySel.value, new Date().getMonth());
+  ySel.dataset.ok = "1";
+  ySel.addEventListener("change", ()=>{ mSel.innerHTML=SW.monthOpts(ySel.value); mSel.value=SW.clampMonth(ySel.value, parseInt(mSel.value,10)||0); loadSheet(); });
+  ["sheetMonth","sheetClass","sheetBatch"].forEach(id=>$("#"+id).addEventListener("change", loadSheet));
+}
+$("#btnSheetLoad").addEventListener("click", loadSheet);
+
+async function loadSheet(){
+  const y=parseInt($("#sheetYear").value,10), m=parseInt($("#sheetMonth").value,10);
+  const cls=$("#sheetClass").value, batch=$("#sheetBatch").value;
+  const dim=SW.daysInMonth(y,m), td=SW.todayStr();
+  const table=$("#matrixTable");
+  table.innerHTML=`<tr><td style="padding:28px;color:var(--muted);">Loading matrix sheet...</td></tr>`;
+  const range = await fetchAttRange(`${y}-${SW.pad(m+1)}-01`, `${y}-${SW.pad(m+1)}-${SW.pad(dim)}`);
+  const list = students.filter(s=>s.active!==false && (!cls||s.class===cls) && (!batch||s.batch===batch));
+
+  let head = `<thead><tr><th class="sticky-l">Student (${list.length})</th>`;
+  for(let d=1;d<=dim;d++){ const ds=`${y}-${SW.pad(m+1)}-${SW.pad(d)}`; head+=`<th class="${ds===td?'today-col':''}">${d}</th>`; }
+  head+=`<th>P</th><th>A</th><th>%</th></tr></thead><tbody>`;
+  let body=""; const exportRows=[];
+  list.forEach(s=>{
+    let p=0,a=0; const csvR=[s.name,s.class,s.batch];
+    body+=`<tr><td class="sticky-l" data-dr="${s.id}"><strong>${SW.esc(s.name)}</strong><div style="font-size:10px;color:var(--muted);">${SW.esc(s.class)} · ${SW.esc(s.batch)}</div></td>`;
+    for(let d=1;d<=dim;d++){
+      const ds=`${y}-${SW.pad(m+1)}-${SW.pad(d)}`;
+      if(ds>td){ body+=`<td class="mc-u">-</td>`; csvR.push(""); continue; }
+      const st=range[ds]?.[s.id]?.status;
+      if(st==="present"){ p++; body+=`<td class="mc-p">P</td>`; csvR.push("P"); }
+      else if(st==="absent"){ a++; body+=`<td class="mc-a">A</td>`; csvR.push("A"); }
+      else { body+=`<td class="mc-c">C</td>`; csvR.push("C"); }
+    }
+    const pct=(p+a)?Math.round((p/(p+a))*100):0;
+    body+=`<td style="font-weight:700;color:var(--good-ink);">${p}</td><td style="font-weight:700;color:var(--bad-ink);">${a}</td><td style="font-weight:700;color:${SW.pctColorVar(pct)};">${pct}%</td></tr>`;
+    csvR.push(p,a,pct+"%"); exportRows.push(csvR);
+  });
+  table.innerHTML = head + body + `</tbody>`;
+  $$("[data-dr]",table).forEach(el=>el.addEventListener("click",()=>openDrawer(el.dataset.dr)));
+  lastSheet = { y, m, dim, exportRows };
+}
+$("#btnSheetCsv").addEventListener("click", ()=>{
+  if(!lastSheet){ SW.toast("Load sheet first.","err"); return; }
+  const { y,m,dim,exportRows } = lastSheet;
+  const head=["Name","Class","Batch",...Array.from({length:dim},(_,i)=>String(i+1)),"P","A","%"];
+  SW.downloadFile([head,...exportRows].map(r=>r.map(SW.csvCell).join(",")).join("\n"), `sheet_${SW.MONTHS[m]}_${y}.csv`, "text/csv");
+  SW.toast("Matrix CSV downloaded.","ok");
+});
+$("#btnSheetPdf").addEventListener("click", ()=>{
+  if(!lastSheet || !window.jspdf){ SW.toast("Sheet or PDF library not ready.","err"); return; }
+  const { y,m,dim,exportRows } = lastSheet;
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({ orientation:"landscape", unit:"mm", format:"a4" });
+  pdf.setFillColor(15,23,42); pdf.rect(0,0,297,18,"F");
+  pdf.setTextColor(255,255,255); pdf.setFont("helvetica","bold"); pdf.setFontSize(13);
+  pdf.text(`${config.instituteName||"Science World"} — Monthly Sheet (${SW.MONTHS[m]} ${y})`, 10, 11.5);
+  pdf.autoTable({
+    head:[["Name","Cls","Batch",...Array.from({length:dim},(_,i)=>String(i+1)),"P","A","%"]],
+    body:exportRows, startY:22, theme:"grid", styles:{fontSize:6,cellPadding:1.1,halign:"center"},
+    headStyles:{fillColor:[15,23,42],textColor:255}, columnStyles:{0:{halign:"left",cellWidth:30},1:{cellWidth:8},2:{cellWidth:15}},
+    didParseCell:d=>{
+      if(d.section==="body" && d.column.index>=3 && d.column.index<3+dim){
+        if(d.cell.raw==="P") d.cell.styles.textColor=[4,120,87];
+        else if(d.cell.raw==="A") d.cell.styles.textColor=[185,28,28];
+        else if(d.cell.raw==="C") d.cell.styles.textColor=[180,83,9];
+      }
+    }
+  });
+  pdf.save(`monthly_sheet_${SW.MONTHS[m]}_${y}.pdf`);
+  SW.toast("Landscape PDF downloaded.","ok");
+});
+
+/* ===== ANALYTICS & PDF ===== */
+function fillHistList(){
+  histMapByLabel={};
+  $("#histStuList").innerHTML = students.map(s=>{ const lbl=`${s.name} (${s.class}, ${s.batch})`; histMapByLabel[lbl]=s.id; return `<option value="${SW.esc(lbl)}"></option>`; }).join("");
+}
+function initAnalyticsSelectors(){
+  const ySel=$("#anYear"), mSel=$("#anMonth"); if(ySel.dataset.ok) return;
+  ySel.innerHTML = SW.yearOpts(config.defaultYear||new Date().getFullYear());
+  ySel.value = Math.max(new Date().getFullYear(), SW.APP_START_YEAR);
+  mSel.innerHTML = SW.monthOpts(ySel.value);
+  mSel.value = SW.clampMonth(ySel.value, new Date().getMonth());
+  ySel.dataset.ok = "1";
+  ySel.addEventListener("change", ()=>{ mSel.innerHTML=SW.monthOpts(ySel.value); mSel.value=SW.clampMonth(ySel.value, parseInt(mSel.value,10)||0); loadAnalytics(); });
+  mSel.addEventListener("change", loadAnalytics);
+  fillHistList();
+}
+$("#btnAnRefresh").addEventListener("click", loadAnalytics);
+
+async function loadAnalytics(){
+  const y=parseInt($("#anYear").value,10), m=parseInt($("#anMonth").value,10);
+  const range = await fetchAttRange(`${y}-${SW.pad(m+1)}-01`, `${y}-${SW.pad(m+1)}-${SW.pad(SW.daysInMonth(y,m))}`);
+  const active = students.filter(s=>s.active!==false);
+  const batchMap = { "JEE NEET":{p:0,t:0}, "12th A":{p:0,t:0}, "12th B":{p:0,t:0}, "Admin":{p:0,t:0} };
+  const methodMap = { gps:0, manual:0, auto:0 };
+  const stuStats = {}; active.forEach(s=>stuStats[s.id]={p:0,a:0,t:0});
+  Object.values(range).forEach(dm=>Object.entries(dm).forEach(([sid,r])=>{
+    const s=studentsById[sid]; if(!s) return;
+    if(r.method==="gps") methodMap.gps++; else if(r.method==="auto") methodMap.auto++; else methodMap.manual++;
+    if(!batchMap[s.batch]) batchMap[s.batch]={p:0,t:0};
+    batchMap[s.batch].t++; if(r.status==="present") batchMap[s.batch].p++;
+    if(stuStats[sid]){ stuStats[sid].t++; if(r.status==="present")stuStats[sid].p++; else stuStats[sid].a++; }
+  }));
+  lastAnalytics = { batchMap, methodMap };
+  drawBatchChart(); drawMethodChart();
+  const ranked = active.map(s=>({s,...stuStats[s.id],pct:stuStats[s.id].t?Math.round((stuStats[s.id].p/stuStats[s.id].t)*100):0})).filter(x=>x.t>0);
+  const top = [...ranked].sort((a,b)=>b.pct-a.pct||b.p-a.p).slice(0,6);
+  const risk = ranked.filter(x=>x.pct<75).sort((a,b)=>a.pct-b.pct);
+  $("#anTopList").innerHTML = top.length ? top.map((x,i)=>`<div class="feed-item"><div class="avatar good">${i+1}</div><div class="feed-body"><div class="feed-title">${SW.esc(x.s.name)}</div><div class="feed-sub">${SW.esc(x.s.class)} · ${SW.esc(x.s.batch)} · ${x.p}/${x.t}</div></div><span class="pill good mono">${x.pct}%</span></div>`).join("") : `<div class="empty">No data for this month.</div>`;
+  $("#anRiskCnt").textContent = risk.length;
+  $("#anRiskList").innerHTML = risk.length ? risk.slice(0,8).map(x=>`<div class="feed-item"><div class="avatar bad">${x.pct}%</div><div class="feed-body"><div class="feed-title">${SW.esc(x.s.name)}</div><div class="feed-sub">${SW.esc(x.s.class)} · ${SW.esc(x.s.batch)} · ${x.p}/${x.t}</div></div><button class="btn xs secondary" data-dr="${x.s.id}" type="button">Open</button></div>`).join("") : `<div class="empty">All students at or above 75%.</div>`;
+  $$("[data-dr]",$("#anRiskList")).forEach(b=>b.addEventListener("click",()=>openDrawer(b.dataset.dr)));
+}
+
+function drawBatchChart(){
+  const canvas=$("#chartBatch"); if(!canvas||!lastAnalytics) return;
+  const { ctx, w, h } = SW.setupCanvas(canvas);
+  const ent=Object.entries(lastAnalytics.batchMap), pl=36,pr=16,pt=16,pb=34,cw=w-pl-pr,ch=h-pt-pb;
+  const cols=[SW.cssVar("--primary"),SW.cssVar("--accent"),SW.cssVar("--good"),SW.cssVar("--warn")];
+  ctx.clearRect(0,0,w,h); ctx.strokeStyle=SW.cssVar("--border"); ctx.fillStyle=SW.cssVar("--muted"); ctx.font="500 10.5px Inter,sans-serif"; ctx.textAlign="right"; ctx.textBaseline="middle";
+  [0,25,50,75,100].forEach(v=>{ const y=pt+ch-(v/100)*ch; ctx.beginPath(); ctx.moveTo(pl,y); ctx.lineTo(w-pr,y); ctx.stroke(); ctx.fillText(v+"%",pl-6,y); });
+  const bw=Math.min(54,(cw/ent.length)*0.56); ctx.textAlign="center";
+  ent.forEach(([b,v],i)=>{
+    const pct=v.t?Math.round((v.p/v.t)*100):0, cx=pl+(cw/ent.length)*(i+0.5), bh=(pct/100)*ch;
+    ctx.fillStyle=cols[i%cols.length]; ctx.beginPath(); ctx.roundRect(cx-bw/2,pt+ch-bh,bw,bh,[7,7,0,0]); ctx.fill();
+    ctx.fillStyle=SW.cssVar("--ink"); ctx.font="700 11px Inter,sans-serif"; ctx.textBaseline="bottom"; ctx.fillText(pct+"%",cx,pt+ch-bh-4);
+    ctx.fillStyle=SW.cssVar("--muted"); ctx.font="600 11px Inter,sans-serif"; ctx.textBaseline="top"; ctx.fillText(b,cx,pt+ch+10);
+  });
+}
+function drawMethodChart(){
+  const canvas=$("#chartMethod"); if(!canvas||!lastAnalytics) return;
+  const { ctx, w, h } = SW.setupCanvas(canvas);
+  const { gps, manual, auto } = lastAnalytics.methodMap, tot=gps+manual+auto;
+  const segs=[{l:"GPS Check-In",v:gps,c:SW.cssVar("--accent")},{l:"Manual Mark",v:manual,c:SW.cssVar("--primary")},{l:"Auto-Absent",v:auto,c:SW.cssVar("--warn")}];
+  const cx=Math.min(w*0.33,120), cy=h/2, r=Math.min(74,h/2-18), ir=r*0.58;
+  ctx.clearRect(0,0,w,h);
+  if(!tot){ ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fillStyle=SW.cssVar("--surface-3"); ctx.fill(); }
+  else { let ang=-Math.PI/2; segs.forEach(s=>{ if(!s.v)return; const sl=(s.v/tot)*Math.PI*2; ctx.beginPath(); ctx.moveTo(cx,cy); ctx.arc(cx,cy,r,ang,ang+sl); ctx.closePath(); ctx.fillStyle=s.c; ctx.fill(); ang+=sl; }); }
+  ctx.beginPath(); ctx.arc(cx,cy,ir,0,Math.PI*2); ctx.fillStyle=SW.cssVar("--surface"); ctx.fill();
+  ctx.fillStyle=SW.cssVar("--ink"); ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.font="800 19px Plus Jakarta Sans,sans-serif"; ctx.fillText(tot,cx,cy-5);
+  ctx.fillStyle=SW.cssVar("--muted"); ctx.font="600 9.5px Inter,sans-serif"; ctx.fillText("RECORDS",cx,cy+13);
+  const lx=cx+r+26;
+  segs.forEach((s,i)=>{ const ly=cy-28+i*28, pct=tot?Math.round((s.v/tot)*100):0; ctx.fillStyle=s.c; ctx.beginPath(); ctx.roundRect(lx,ly-5,11,11,3); ctx.fill(); ctx.fillStyle=SW.cssVar("--ink"); ctx.textAlign="left"; ctx.font="600 12.5px Inter,sans-serif"; ctx.fillText(s.l,lx+18,ly); ctx.fillStyle=SW.cssVar("--muted"); ctx.font="500 11px JetBrains Mono,monospace"; ctx.fillText(`${s.v} (${pct}%)`,lx+18,ly+14); });
+}
+
+$("#btnHistView").addEventListener("click", async()=>{
+  const sid=histMapByLabel[$("#histStuInput").value.trim()]; if(!sid){ SW.toast("Select a student from list.","err"); return; }
+  const y=parseInt($("#anYear").value,10), m=parseInt($("#anMonth").value,10), fullMap=await fetchStuAttAll(sid);
+  const dim=SW.daysInMonth(y,m), td=SW.todayStr(); let p=0,a=0,c=0;
+  for(let d=1;d<=dim;d++){ const ds=`${y}-${SW.pad(m+1)}-${SW.pad(d)}`; if(ds>td)continue; if(fullMap[ds]==="present")p++; else if(fullMap[ds]==="absent")a++; else c++; }
+  const pct=(p+a)?Math.round((p/(p+a))*100):0;
+  $("#histP").textContent=p; $("#histA").textContent=a; $("#histC").textContent=c; $("#histPct").textContent=pct+"%"; $("#histPct").style.color=SW.pctColorVar(pct);
+  $("#histCalWrap").innerHTML=SW.buildCalHtml(y,m,fullMap); $("#histResult").style.display="block";
+  lastHistExport={ student:studentsById[sid], y, m, dim, fullMap, p, a, c, pct };
+});
+$("#btnHistPdf").addEventListener("click", ()=>{
+  if(!lastHistExport || !window.jspdf){ SW.toast("View student calendar first.","err"); return; }
+  const { student,y,m,dim,fullMap,p,a,c,pct } = lastHistExport, { jsPDF } = window.jspdf;
+  const pdf=new jsPDF({unit:"mm",format:"a4"}), pw=pdf.internal.pageSize.getWidth();
+  pdf.setFillColor(15,23,42); pdf.rect(0,0,pw,28,"F");
+  pdf.setTextColor(255,255,255); pdf.setFont("helvetica","bold"); pdf.setFontSize(17); pdf.text(config.instituteName||"Science World",14,13);
+  pdf.setFont("helvetica","normal"); pdf.setFontSize(10); pdf.text("Student Attendance Report",14,21); pdf.text(`${SW.MONTHS[m]} ${y}`,pw-14,21,{align:"right"});
+  pdf.setTextColor(15,23,42); pdf.setFont("helvetica","bold"); pdf.setFontSize(13); pdf.text(student.name,14,40);
+  pdf.setFont("helvetica","normal"); pdf.setFontSize(10); pdf.setTextColor(100,116,139); pdf.text(`${student.class}  ·  ${student.batch}${student.phone?"  ·  "+student.phone:""}`,14,46);
+  const cw=(pw-28-12)/4;
+  [["PRESENT",p,[5,150,105]],["ABSENT",a,[220,38,38]],["CLOSED",c,[217,119,6]],["RATE",pct+"%",[79,70,229]]].forEach(([l,v,col],i)=>{
+    const x=14+i*(cw+4); pdf.setDrawColor(...col); pdf.roundedRect(x,54,cw,20,2.5,2.5,"S");
+    pdf.setTextColor(...col); pdf.setFont("helvetica","bold"); pdf.setFontSize(14); pdf.text(String(v),x+cw/2,64,{align:"center"});
+    pdf.setTextColor(100,116,139); pdf.setFontSize(7.5); pdf.text(l,x+cw/2,70,{align:"center"});
+  });
+  const td=SW.todayStr(), rows=[];
+  for(let d=1;d<=dim;d++){ const ds=`${y}-${SW.pad(m+1)}-${SW.pad(d)}`; rows.push([ds,SW.DAYS[new Date(ds+"T00:00:00").getDay()],ds>td?"Upcoming":fullMap[ds]==="present"?"Present":fullMap[ds]==="absent"?"Absent":"Closed"]); }
+  pdf.autoTable({ head:[["Date","Day","Status"]], body:rows, startY:82, theme:"grid", headStyles:{fillColor:[15,23,42],textColor:255}, styles:{fontSize:8.5,cellPadding:2.2} });
+  pdf.save(`${student.name.replace(/\s+/g,"_")}_${SW.MONTHS[m]}_${y}.pdf`);
+  SW.toast("Student PDF downloaded.","ok");
+});
+
+/* ===== SUPPORT CHAT ===== */
+let chatFilter="all";
+function subscribeChats(){
+  if(unsubChatList) unsubChatList();
+  unsubChatList = onSnapshot(query(collection(db,"chats"), orderBy("lastMessageTime","desc")), snap=>{
+    chatDocs = snap.docs.map(d=>({id:d.id,...d.data()}));
+    const unr = chatDocs.filter(c=>c.unreadByAdmin).length;
+    $("#navUnreadBadge").style.display = unr ? "inline-block" : "none";
+    $("#navUnreadBadge").textContent = unr;
+    renderChatList();
+  });
+}
+function renderChatList(){
+  const q=$("#chatSearch").value.trim().toLowerCase();
+  const list=chatDocs.filter(c=>(chatFilter!=="unread"||c.unreadByAdmin) && (!q||(c.studentName||"").toLowerCase().includes(q)||(c.lastMessage||"").toLowerCase().includes(q)));
+  const el=$("#chatList");
+  el.innerHTML = list.length ? list.map(c=>{
+    const ts=c.lastMessageTime?.toDate?SW.formatClockTime(c.lastMessageTime.toDate()):"";
+    return `<button class="chat-item ${c.id===activeChatId?'active':''}" data-cid="${c.id}" type="button"><div class="avatar">${SW.esc(SW.initials(c.studentName))}</div><div class="ci-meta"><div class="ci-nm"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${SW.esc(c.studentName||"Student")}</span><span class="ci-time">${ts}</span></div><div class="ci-prev">${SW.esc(c.lastMessage||"")}</div></div>${c.unreadByAdmin?'<span class="unread-dot"></span>':''}</button>`;
+  }).join("") : `<div class="empty" style="padding:24px;">No conversations</div>`;
+  $$("[data-cid]",el).forEach(b=>b.addEventListener("click",()=>{ const c=chatDocs.find(x=>x.id===b.dataset.cid); openAdminChat(b.dataset.cid, c?.studentName||"Student"); }));
+}
+$("#chatSearch").addEventListener("input", SW.debounce(renderChatList,100));
+$$("#chatFilterSeg button").forEach(b=>b.addEventListener("click",()=>{ chatFilter=b.dataset.cf; $$("#chatFilterSeg button").forEach(x=>x.classList.toggle("active",x===b)); renderChatList(); }));
+function openAdminChat(sid, name){
+  activeChatId=sid; const s=studentsById[sid];
+  $("#chatActiveName").textContent=name; $("#chatActiveMeta").textContent=s?`${s.class} · ${s.batch}${s.phone?" · "+s.phone:""}`:"Student";
+  $("#btnChatViewProfile").style.display=s?"inline-flex":"none"; $("#quickReplies").style.display="flex"; $("#chatCompose").style.display="flex";
+  renderChatList(); updateDoc(doc(db,"chats",sid),{unreadByAdmin:false}).catch(()=>{});
+  if(unsubChatThread) unsubChatThread();
+  unsubChatThread = onSnapshot(query(collection(db,"chats",sid,"messages"), orderBy("timestamp","asc")), snap=>{
+    const w=$("#adminChatMsgs");
+    w.innerHTML = snap.empty ? `<div class="empty">Start conversation with ${SW.esc(name)}</div>` : snap.docs.map(d=>{
+      const v=d.data(), t=v.timestamp?.toDate?v.timestamp.toDate():new Date();
+      return `<div class="bubble ${v.sender==="admin"?"mine":"theirs"}">${SW.esc(v.text)}<span class="ts">${SW.formatClockTime(t)}</span></div>`;
+    }).join("");
+    w.scrollTop=w.scrollHeight;
+  });
+}
+$("#btnChatViewProfile").addEventListener("click",()=>{ if(activeChatId) openDrawer(activeChatId); });
+$$("#quickReplies .qr-chip").forEach(c=>c.addEventListener("click",()=>{ $("#adminChatInput").value=c.textContent; sendAdminMsg(); }));
+async function sendAdminMsg(){
+  const inp=$("#adminChatInput"), text=inp.value.trim(); if(!text||!activeChatId) return; inp.value="";
+  await addDoc(collection(db,"chats",activeChatId,"messages"), { sender:"admin", text, timestamp:serverTimestamp() });
+  await setDoc(doc(db,"chats",activeChatId), { studentId:activeChatId, studentName:studentsById[activeChatId]?.name||"Student", lastMessage:text, lastMessageTime:serverTimestamp(), unreadByStudent:true, unreadByAdmin:false }, { merge:true });
+}
+$("#adminChatSend").addEventListener("click", sendAdminMsg);
+$("#adminChatInput").addEventListener("keydown", e=>{ if(e.key==="Enter") sendAdminMsg(); });
+
+/* ===== SETTINGS ===== */
+let pendingLogo = null;
+function compressLogo(file, cb){
+  if(!file || !file.type.startsWith("image/")){ SW.toast("Select an image file.","err"); return; }
+  const r=new FileReader(); r.onload=e=>{
+    const img=new Image(); img.onload=()=>{
+      const max=256, sc=Math.min(1, max/Math.max(img.width,img.height)), c=document.createElement("canvas");
+      c.width=Math.round(img.width*sc); c.height=Math.round(img.height*sc);
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height); cb(c.toDataURL("image/png",0.9));
+    }; img.src=e.target.result;
+  }; r.readAsDataURL(file);
+}
+const drop=$("#setLogoDrop"), lFile=$("#setLogoFile");
+drop.addEventListener("click", ()=>lFile.click());
+lFile.addEventListener("change", ()=>{ if(lFile.files[0]) compressLogo(lFile.files[0], d=>{ pendingLogo=d; $("#setLogoPreview").src=d; $("#setLogoUrl").value=""; SW.toast("Logo ready. Click Save Branding.","ok"); }); });
+["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over");}));
+["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("over");}));
+drop.addEventListener("drop", e=>{ const f=e.dataTransfer.files[0]; if(f) compressLogo(f, d=>{ pendingLogo=d; $("#setLogoPreview").src=d; $("#setLogoUrl").value=""; SW.toast("Logo ready.","ok"); }); });
+
+function populateSettings(){
+  $("#setName").value = config.instituteName||"Science World";
+  $("#setAddress").value = config.instituteAddress||"";
+  $("#setLogoUrl").value = (config.logoUrl && config.logoUrl.startsWith("data:")) ? "" : (config.logoUrl||"logo.png");
+  $("#setLogoPreview").src = config.logoUrl||"logo.png";
+  pendingLogo = null;
+  $("#setDefaultYear").value = config.defaultYear||new Date().getFullYear();
+  $("#setDefaultDays").value = config.defaultHistoryDays||30;
+  $("#setGeoLat").value = config.geoLat??""; $("#setGeoLng").value = config.geoLng??"";
+  const r=config.geoRadius||120; $("#setGeoRadius").value=r; $("#setRadiusLbl").textContent=r+"m";
+  $("#setCheckinStart").value = config.checkinStart||"07:00"; $("#setCheckinEnd").value = config.checkinEnd||"10:00";
+  updateMapLink();
+}
+function updateMapLink(){
+  const lat=$("#setGeoLat").value, lng=$("#setGeoLng").value, a=$("#setGeoMapLink");
+  if(lat && lng){ a.href=`https://www.google.com/maps?q=${lat},${lng}`; a.style.display="inline-flex"; } else a.style.display="none";
+}
+$("#setGeoRadius").addEventListener("input", e=>$("#setRadiusLbl").textContent=e.target.value+"m");
+$("#btnSaveBranding").addEventListener("click", async()=>{
+  const data={ instituteName:$("#setName").value.trim()||"Science World", instituteAddress:$("#setAddress").value.trim(), logoUrl:pendingLogo||$("#setLogoUrl").value.trim()||config.logoUrl||"logo.png", defaultYear:parseInt($("#setDefaultYear").value,10)||new Date().getFullYear(), defaultHistoryDays:parseInt($("#setDefaultDays").value,10)||30 };
+  await updateDoc(doc(db,"config","settings"), data);
+  Object.assign(config,data); SW.applyBranding(config); SW.cacheSet("sw_config_cache",{config,configExists:true});
+  SW.toast("Branding saved.","ok");
+});
+$("#btnCaptureGeo").addEventListener("click", ()=>{
+  if(!navigator.geolocation){ $("#geoCapMsg").textContent="GPS not supported on this device."; return; }
+  $("#geoCapMsg").textContent="Capturing high-accuracy location...";
+  navigator.geolocation.getCurrentPosition(p=>{
+    $("#setGeoLat").value=p.coords.latitude.toFixed(6); $("#setGeoLng").value=p.coords.longitude.toFixed(6);
+    $("#geoCapMsg").textContent=`Captured (±${Math.round(p.coords.accuracy)}m accuracy). Click Save GPS Settings.`;
+    updateMapLink();
+  }, ()=>$("#geoCapMsg").textContent="Location permission denied.", { enableHighAccuracy:true, timeout:15000, maximumAge:0 });
+});
+$("#btnSaveGeo").addEventListener("click", async()=>{
+  const lat=parseFloat($("#setGeoLat").value), lng=parseFloat($("#setGeoLng").value);
+  if(isNaN(lat)||isNaN(lng)){ SW.toast("Capture location first.","err"); return; }
+  const data={ geoLat:lat, geoLng:lng, geoRadius:parseInt($("#setGeoRadius").value,10)||120, checkinStart:$("#setCheckinStart").value||"07:00", checkinEnd:$("#setCheckinEnd").value||"10:00" };
+  await updateDoc(doc(db,"config","settings"), data); Object.assign(config,data); SW.cacheSet("sw_config_cache",{config,configExists:true});
+  SW.toast("GPS geofence saved.","ok");
+});
+$("#btnChangePass").addEventListener("click", async()=>{
+  const cur=$("#setCurPass").value, n1=$("#setNewPass").value, n2=$("#setNewPass2").value, err=$("#passErr"); err.textContent="";
+  if(await SW.sha256Hex(cur)!==config.adminPasswordHash){ err.textContent="Current password is incorrect."; return; }
+  if(n1.length<4){ err.textContent="Minimum 4 characters required."; return; }
+  if(n1!==n2){ err.textContent="New passwords do not match."; return; }
+  const h=await SW.sha256Hex(n1); await updateDoc(doc(db,"config","settings"),{adminPasswordHash:h}); config.adminPasswordHash=h;
+  $("#setCurPass").value=$("#setNewPass").value=$("#setNewPass2").value=""; SW.toast("Password updated.","ok");
+});
+$("#btnBackupJson").addEventListener("click", async()=>{
+  SW.toast("Preparing JSON backup...");
+  const [stS,atS,clS]=await Promise.all([getDocs(collection(db,"students")),getDocs(collection(db,"attendance")),getDocs(collection(db,"closures"))]);
+  const backup={ exportedAt:new Date().toISOString(), config, students:stS.docs.map(d=>({id:d.id,...d.data()})), attendance:atS.docs.map(d=>({id:d.id,...d.data()})), closures:clS.docs.map(d=>({id:d.id,...d.data()})) };
+  SW.downloadFile(JSON.stringify(backup,null,2), `science_world_backup_${SW.todayStr()}.json`, "application/json");
+  SW.toast("Full JSON backup downloaded.","ok");
+});
+$("#btnClearCache").addEventListener("click", ()=>confirmAction("Clear Local Cache","Clear cached snapshots? Cloud Firestore data remains safe.", ()=>{
+  Object.keys(localStorage).forEach(k=>{ if(k.startsWith("sw_")&&k!=="sw_admin"&&k!=="sw_theme") localStorage.removeItem(k); });
+  attByDate={}; closuresCache={}; monthStatsCache={}; SW.toast("Cache cleared.","ok");
+}));
+
+/* ===== COMMAND PALETTE (Ctrl+K) ===== */
+let cmdItems=[], cmdIdx=0;
+function openCmd(){ $("#cmdOv").classList.add("open"); $("#cmdInput").value=""; renderCmd(""); setTimeout(()=>$("#cmdInput").focus(),20); }
+function closeCmd(){ $("#cmdOv").classList.remove("open"); }
+$("#btnOpenCmd").addEventListener("click", openCmd);
+$("#cmdOv").addEventListener("click", e=>{ if(e.target===$("#cmdOv")) closeCmd(); });
+function renderCmd(q){
+  const t=q.trim().toLowerCase();
+  const base=[
+    {ic:"grid",l:"Overview",s:"View",r:()=>switchView("overview")},
+    {ic:"checkSquare",l:"Attendance Register",s:"View",r:()=>switchView("attendance")},
+    {ic:"users",l:"Students Directory",s:"View",r:()=>switchView("students")},
+    {ic:"table",l:"Monthly Matrix Sheet",s:"View",r:()=>switchView("sheet")},
+    {ic:"barChart",l:"Analytics & PDF Reports",s:"View",r:()=>switchView("analytics")},
+    {ic:"message",l:"Support Chat",s:"View",r:()=>switchView("chats")},
+    {ic:"settings",l:"Settings & GPS",s:"View",r:()=>switchView("settings")},
+    {ic:"userPlus",l:"Register New Student",s:"Action",r:()=>{switchView("students");openStuModal(null);}},
+    {ic:"upload",l:"Bulk Import Students",s:"Action",r:()=>{switchView("students");openImportModal();}},
+    {ic:"lock",l:"Toggle Holiday",s:"Action",r:()=>openHolidayModal(SW.todayStr())},
+    {ic:"moon",l:"Toggle Dark / Light Theme",s:"Action",r:()=>{$("#btnToggleTheme").click();}}
+  ];
+  const stus = t ? students.filter(s=>(s.name||"").toLowerCase().includes(t)).slice(0,8).map(s=>({ic:"graduation",l:s.name,s:`${s.class} · ${s.batch}`,r:()=>openDrawer(s.id)})) : [];
+  cmdItems=[...stus, ...base.filter(c=>!t||c.l.toLowerCase().includes(t))]; cmdIdx=0; drawCmd();
+}
+function drawCmd(){
+  $("#cmdList").innerHTML = cmdItems.length ? cmdItems.map((c,i)=>`<button class="cmd-item ${i===cmdIdx?'active':''}" data-ci="${i}" type="button">${SW.icon(c.ic,15)}<span>${SW.esc(c.l)}</span><span class="cm-sub">${SW.esc(c.s)}</span></button>`).join("") : `<div class="empty" style="padding:20px;">No matches found</div>`;
+  $$("[data-ci]",$("#cmdList")).forEach(b=>b.addEventListener("click",()=>{ closeCmd(); cmdItems[+b.dataset.ci].r(); }));
+}
+$("#cmdInput").addEventListener("input", e=>renderCmd(e.target.value));
+$("#cmdInput").addEventListener("keydown", e=>{
+  if(e.key==="ArrowDown"){ e.preventDefault(); cmdIdx=Math.min(cmdItems.length-1,cmdIdx+1); drawCmd(); }
+  else if(e.key==="ArrowUp"){ e.preventDefault(); cmdIdx=Math.max(0,cmdIdx-1); drawCmd(); }
+  else if(e.key==="Enter"&&cmdItems[cmdIdx]){ e.preventDefault(); closeCmd(); cmdItems[cmdIdx].r(); }
+  else if(e.key==="Escape") closeCmd();
+});
+document.addEventListener("keydown", e=>{
+  if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="k"){ e.preventDefault(); openCmd(); }
+  if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="s" && currentView==="attendance"){ e.preventDefault(); saveAttendance(); }
+  if(e.key==="Escape"){ closeCmd(); $$(".overlay.open,.drawer-ov.open").forEach(el=>el.classList.remove("open")); }
+});
+
+/* Refresh */
+$("#btnRefreshAll").addEventListener("click", async()=>{
+  attByDate={}; closuresCache={}; monthStatsCache={};
+  await fetchStudents(); switchView(currentView); SW.toast("Live data refreshed.","ok");
+});
+
+/* Boot */
+(async function init(){
+  $("#attDate").value = SW.todayStr();
+  try{
+    await Promise.race([authReady, new Promise(r=>setTimeout(r,6000))]);
+    await Promise.all([fetchConfig(), fetchStudents()]);
+    subscribeChats();
+    await renderOverview();
+  } catch(e){
+    console.error(e);
+    SW.toast("Failed to connect to Firestore. Check internet.","err");
+  }
+})();
+</script>
+</body>
+</html>
